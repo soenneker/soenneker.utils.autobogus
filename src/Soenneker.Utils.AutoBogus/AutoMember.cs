@@ -50,7 +50,7 @@ internal sealed class AutoMember
         CachedType = cacheService.Cache.GetCachedType(cachedField.FieldInfo.FieldType);
         ParentType = parentType;
         IsReadOnly = !cachedField.FieldInfo.IsPrivate && cachedField.FieldInfo.IsInitOnly;
-        var accessors = GeneratedMemberAccessors.Resolve(cachedField.FieldInfo);
+        var accessors = GeneratedMemberAccessors.Resolve(cachedField.FieldInfo, includeNonPublic: true);
         Getter = accessors.Getter ?? cachedField.GetGetter() ?? cachedField.FieldInfo.GetValue;
 
         if (!IsReadOnly)
@@ -73,7 +73,7 @@ internal sealed class AutoMember
         CachedType = cacheService.Cache.GetCachedType(pi.PropertyType);
         ParentType = parentType;
         IsReadOnly = effective.GetSetMethod(nonPublic: true) is null;
-        var accessors = GeneratedMemberAccessors.Resolve(effective);
+        var accessors = GeneratedMemberAccessors.Resolve(effective, includeNonPublic: true);
         Getter = accessors.Getter ?? cachedProperty.GetGetter() ?? (obj => effective.GetValue(obj, []));
 
         if (!IsReadOnly)

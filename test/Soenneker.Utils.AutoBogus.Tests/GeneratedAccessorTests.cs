@@ -8,6 +8,33 @@ namespace Soenneker.Utils.AutoBogus.Tests;
 public class GeneratedAccessorTests
 {
     [Test]
+    public void Parameterized_model_uses_the_compiled_viable_constructor()
+    {
+        var faker = new AutoFaker();
+        var model = faker.Generate<CompiledConstructorModel>();
+        model.Name.Should().NotBeNullOrEmpty();
+        var cache = faker.CacheService!;
+        var binder = (AutoFakerBinder)faker.Binder!;
+        var selected = binder.GetConstructor(cache.Cache.GetCachedType(model.GetType()), cache);
+        var expected = GeneratedReflection.GetPlan(model.GetType())!.GetConstructor(typeof(string), typeof(int));
+        expected.Should().NotBeNull();
+        selected.Generated.Should().BeSameAs(expected);
+        selected.Cached.Should().BeNull();
+    }
+
+    [Test]
+    public void Type_literal_on_interface_generates_the_closed_call_and_model_plan()
+    {
+        IAutoFaker faker = new AutoFaker();
+        var model = (RuntimeDispatchModel)faker.Generate(typeof(RuntimeDispatchModel));
+        var type = model.GetType();
+        model.Name.Should().NotBeNullOrEmpty();
+        GeneratedReflection.GetPlan(type).Should().NotBeNull();
+        var call = GeneratedReflection.GetGenericMethod(typeof(IAutoFaker), nameof(IAutoFaker.Generate), type);
+        call.Should().NotBeNull();
+        call!.Invoke(faker).Should().BeOfType<RuntimeDispatchModel>();
+    }
+    [Test]
     [Arguments(true)]
     [Arguments(false)]
     public void Population_skips_indexers(bool includeInherited)
@@ -51,6 +78,8 @@ public class GeneratedAccessorTests
         instance.Name.Should().NotBeNullOrEmpty();
         var privateSetter = typeof(AccessorTestModel).GetProperty(nameof(instance.Sequence))!;
         GeneratedMemberAccessors.Resolve(privateSetter).Setter.Should().BeNull();
-        members.Single(m => m.Name == privateSetter.Name).Setter.Should().NotBeNull();
+        var generatedPrivate = GeneratedMemberAccessors.Resolve(privateSetter, includeNonPublic: true).Setter;
+        generatedPrivate.Should().NotBeNull();
+        members.Single(m => m.Name == privateSetter.Name).Setter.Should().BeSameAs(generatedPrivate);
     }
 }

@@ -57,6 +57,7 @@ public sealed class AutoFaker : IAutoFaker
 
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Runtime reflection can require generic instantiations unavailable with Native AOT. Use statically registered types and delegates instead.")]
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
+    [global::Soenneker.Gen.Reflection.GenerateGenericDispatch]
     public TType Generate<[global::Soenneker.Gen.Reflection.GenerateMemberAccessors] TType>()
     {
         Initialize();
@@ -77,8 +78,13 @@ public sealed class AutoFaker : IAutoFaker
 
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Runtime reflection can require generic instantiations unavailable with Native AOT. Use statically registered types and delegates instead.")]
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
+    [global::Soenneker.Gen.Reflection.GenerateGenericDispatch]
     public object Generate(Type type)
     {
+        var generated = global::Soenneker.Gen.Reflection.GeneratedReflection.GetGenericMethod(typeof(AutoFaker), nameof(Generate), type)
+            ?? global::Soenneker.Gen.Reflection.GeneratedReflection.GetGenericMethod(typeof(IAutoFaker), nameof(Generate), type);
+        if (generated != null)
+            return generated.Invoke(this)!;
         Initialize();
 
         // Use Reflection.Cache's CachedMethod generic construction + compiled invokers (avoid MakeGenericMethod + reflection Invoke).

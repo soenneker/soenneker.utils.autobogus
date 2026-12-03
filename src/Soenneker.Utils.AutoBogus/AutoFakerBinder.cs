@@ -31,7 +31,7 @@ public class AutoFakerBinder : IAutoFakerBinder
     internal readonly GeneratorService GeneratorService;
 
     private readonly ConcurrentDictionary<(int TypeKey, bool IncludeInherited), List<AutoMember>> _autoMembersCache = [];
-    private readonly ConcurrentDictionary<CachedType, (GeneratedCall? Generated, CachedConstructor? Cached)> _constructorsCache = [];
+    private readonly ConcurrentDictionary<CachedType, (GeneratedCall? Generated, CachedConstructor? Cached, CachedType[]? Parameters)> _constructorsCache = [];
 
     private const string _backingSuffix = "k__BackingField";
 
@@ -61,9 +61,13 @@ public class AutoFakerBinder : IAutoFakerBinder
         if (cachedType.IsAbstract || cachedType.IsInterface)
             return default;
 
-        var (generated, constructor) = GetConstructor(context.CachedType, context.CacheService.UsesDefaultOptions);
+        var (generated, constructor, parameterTypes) = GetConstructor(context.CachedType, context.CacheService);
         if (generated != null)
-            return (TType?)generated.Invoke(null);
+        {
+            if (generated.ParameterTypes.Count == 0)
+                return (TType?)generated.Invoke(null);
+            return (TType?)InvokeGenerated(generated, parameterTypes!, cachedType, context);
+        }
 
         if (constructor == null)
             return default;
@@ -359,6 +363,30 @@ public class AutoFakerBinder : IAutoFakerBinder
         return true;
     }
 
+    [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Generating parameter values may need runtime generic instantiations.")]
+    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Generating parameter values may require runtime metadata.")]
+    private static object? InvokeGenerated(GeneratedCall call, CachedType[] parameterTypes, CachedType owner, AutoFakerContext context)
+    {
+        object? Argument(int index)
+        {
+            context.Setup(owner, parameterTypes[index], call.ParameterNames[index]);
+            return AutoFakerGeneratorFactory.GetGenerator(context).Generate(context);
+        }
+
+        switch (call.ParameterTypes.Count)
+        {
+            case 1: return call.Invoke(null, Argument(0));
+            case 2: return call.Invoke(null, Argument(0), Argument(1));
+            case 3: return call.Invoke(null, Argument(0), Argument(1), Argument(2));
+            case 4: return call.Invoke(null, Argument(0), Argument(1), Argument(2), Argument(3));
+            default:
+                var arguments = new object?[call.ParameterTypes.Count];
+                for (int i = 0; i < arguments.Length; i++)
+                    arguments[i] = Argument(i);
+                return call.Invoke(null, arguments);
+        }
+    }
+
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
     private static bool IsElementTypeComplex(CachedType elementCachedType)
     {
@@ -408,17 +436,49 @@ public class AutoFakerBinder : IAutoFakerBinder
     }
 
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
-    private (GeneratedCall? Generated, CachedConstructor? Cached) GetConstructor(CachedType cachedType, bool usePlan)
+    internal (GeneratedCall? Generated, CachedConstructor? Cached, CachedType[]? Parameters) GetConstructor(CachedType cachedType, CacheService cacheService)
     {
         // Fast path: check the cache first.
         if (_constructorsCache.TryGetValue(cachedType, out var cached))
             return cached;
 
-        if (usePlan && cachedType.Type is { IsClass: true } type && !cachedType.IsEnumerable &&
-            GeneratedReflection.GetPlan(type)?.GetConstructor() is { } generated)
+        if (cacheService.UsesDefaultOptions && cachedType.Type is { IsClass: true } type && !cachedType.IsEnumerable &&
+            GeneratedReflection.GetPlan(type) is { } plan)
         {
-            _constructorsCache.TryAdd(cachedType, (generated, null));
-            return (generated, null);
+            var generated = plan.GetConstructor();
+            if (generated == null && plan.HasCompletePublicConstructors)
+            {
+                foreach (var candidate in plan.Constructors)
+                {
+                    bool viable = true;
+                    bool byRef = false;
+                    for (int i = 0; i < candidate.ParameterTypes.Count; i++)
+                    {
+                        var parameter = candidate.GetParameter(i);
+                        byRef |= parameter.ParameterType.IsByRef;
+                        if (parameter.GenericTypeDefinition == typeof(Func<>))
+                        {
+                            viable = false;
+                            break;
+                        }
+                    }
+                    if (!viable)
+                        continue;
+                    // Preserve the existing binder behavior for by-reference constructor parameters.
+                    if (!byRef)
+                        generated = candidate;
+                    break;
+                }
+            }
+            if (generated != null)
+            {
+                var types = generated.ParameterTypes;
+                var parameterTypes = types.Count == 0 ? Array.Empty<CachedType>() : new CachedType[types.Count];
+                for (int i = 0; i < parameterTypes.Length; i++)
+                    parameterTypes[i] = cacheService.Cache.GetCachedType(types[i]);
+                _constructorsCache.TryAdd(cachedType, (generated, null, parameterTypes));
+                return (generated, null, parameterTypes);
+            }
         }
 
         CachedConstructor? cachedConstructor;
@@ -433,8 +493,8 @@ public class AutoFakerBinder : IAutoFakerBinder
             cachedConstructor = ResolveTypedConstructor(CachedTypeService.IDictionary.Value, constructors);
             if (cachedConstructor != null)
             {
-                _constructorsCache.TryAdd(cachedType, (null, cachedConstructor));
-                return (null, cachedConstructor);
+                _constructorsCache.TryAdd(cachedType, (null, cachedConstructor, null));
+                return (null, cachedConstructor, null);
             }
         }
 
@@ -443,8 +503,8 @@ public class AutoFakerBinder : IAutoFakerBinder
             cachedConstructor = ResolveTypedConstructor(CachedTypeService.IEnumerable.Value, constructors);
             if (cachedConstructor != null)
             {
-                _constructorsCache.TryAdd(cachedType, (null, cachedConstructor));
-                return (null, cachedConstructor);
+                _constructorsCache.TryAdd(cachedType, (null, cachedConstructor, null));
+                return (null, cachedConstructor, null);
             }
         }
 
@@ -461,8 +521,8 @@ public class AutoFakerBinder : IAutoFakerBinder
             // If parameterless, cache and return immediately.
             if (parameters.IsEmpty)
             {
-                _constructorsCache.TryAdd(cachedType, (null, constructor));
-                return (null, constructor);
+                _constructorsCache.TryAdd(cachedType, (null, constructor, null));
+                return (null, constructor, null);
             }
 
             // Check if all parameters are valid.
@@ -485,8 +545,8 @@ public class AutoFakerBinder : IAutoFakerBinder
         // Cache and return the constructor with parameters, if found.
         if (constructorWithParameters != null)
         {
-            _constructorsCache.TryAdd(cachedType, (null, constructorWithParameters));
-            return (null, constructorWithParameters);
+            _constructorsCache.TryAdd(cachedType, (null, constructorWithParameters, null));
+            return (null, constructorWithParameters, null);
         }
 
         return default;
