@@ -46,7 +46,7 @@
         <PackageReference Include="Bogus" Version="35.6.5" />
         <PackageReference Include="Soenneker.Extensions.FieldInfo" Version="11.0.99" />
         <PackageReference Include="Soenneker.Extensions.MemberInfo" Version="11.0.94" />
-        <PackageReference Include="Soenneker.Gen.Reflection" Version="11.0.62" />
+        <PackageReference Include="Soenneker.Gen.Reflection" Version="11.0.63" />
         <PackageReference Include="Soenneker.Reflection.Cache" Version="11.0.775" />
     </ItemGroup>
 </Project>
