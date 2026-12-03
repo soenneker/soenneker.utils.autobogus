@@ -54,7 +54,7 @@ public interface IAutoFaker
     /// </remarks>
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Runtime reflection can require generic instantiations unavailable with Native AOT. Use statically registered types and delegates instead.")]
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
-    TType Generate<TType>();
+    TType Generate<[global::Soenneker.Gen.Reflection.GenerateMemberAccessors] TType>();
 
     /// <summary>
     /// Generates a collection containing the specified number of instances of the specified type.
@@ -67,7 +67,7 @@ public interface IAutoFaker
     /// </remarks>
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Runtime reflection can require generic instantiations unavailable with Native AOT. Use statically registered types and delegates instead.")]
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
-    List<TType> Generate<TType>(int count);
+    List<TType> Generate<[global::Soenneker.Gen.Reflection.GenerateMemberAccessors] TType>(int count);
 
     /// <summary>
     /// Generates an instance of a type that is not known at compile time.

@@ -1,5 +1,6 @@
 using System;
 using System.Reflection;
+using Soenneker.Gen.Reflection;
 using Soenneker.Reflection.Cache.Fields;
 using Soenneker.Reflection.Cache.Properties;
 using Soenneker.Reflection.Cache.Types;
@@ -28,6 +29,19 @@ internal sealed class AutoMember
 
     internal readonly bool IsCollection;
 
+    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Member types may need runtime collection metadata.")]
+    internal AutoMember(GeneratedDataMember member, CachedType parentType, CacheService cacheService, AutoFakerConfig config)
+    {
+        Name = member.Name;
+        CachedType = cacheService.Cache.GetCachedType(member.ValueType);
+        ParentType = parentType;
+        Getter = member.Getter!;
+        Setter = member.Setter;
+        IsReadOnly = Setter == null;
+        IsDictionary = CachedType.IsDictionary;
+        IsCollection = CachedType.IsCollection;
+        SetShouldSkip(config);
+    }
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
     internal AutoMember(CachedField cachedField, CachedType parentType, CacheService cacheService, AutoFakerConfig config)
     {
@@ -36,10 +50,11 @@ internal sealed class AutoMember
         CachedType = cacheService.Cache.GetCachedType(cachedField.FieldInfo.FieldType);
         ParentType = parentType;
         IsReadOnly = !cachedField.FieldInfo.IsPrivate && cachedField.FieldInfo.IsInitOnly;
-        Getter = cachedField.GetGetter() ?? cachedField.FieldInfo.GetValue;
+        var accessors = GeneratedMemberAccessors.Resolve(cachedField.FieldInfo);
+        Getter = accessors.Getter ?? cachedField.GetGetter() ?? cachedField.FieldInfo.GetValue;
 
         if (!IsReadOnly)
-            Setter = cachedField.GetSetter() ?? cachedField.FieldInfo.SetValue;
+            Setter = accessors.Setter ?? cachedField.GetSetter() ?? cachedField.FieldInfo.SetValue;
 
         IsDictionary = CachedType.IsDictionary;
         IsCollection = CachedType.IsCollection;
@@ -58,10 +73,11 @@ internal sealed class AutoMember
         CachedType = cacheService.Cache.GetCachedType(pi.PropertyType);
         ParentType = parentType;
         IsReadOnly = effective.GetSetMethod(nonPublic: true) is null;
-        Getter = cachedProperty.GetGetter() ?? (obj => effective.GetValue(obj, []));
+        var accessors = GeneratedMemberAccessors.Resolve(effective);
+        Getter = accessors.Getter ?? cachedProperty.GetGetter() ?? (obj => effective.GetValue(obj, []));
 
         if (!IsReadOnly)
-            Setter = cachedProperty.GetSetter() ?? ((obj, value) => effective.SetValue(obj, value, []));
+            Setter = accessors.Setter ?? cachedProperty.GetSetter() ?? ((obj, value) => effective.SetValue(obj, value, []));
 
         IsDictionary = CachedType.IsDictionary;
         IsCollection = CachedType.IsCollection;

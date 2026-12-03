@@ -57,7 +57,7 @@ public sealed class AutoFaker : IAutoFaker
 
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Runtime reflection can require generic instantiations unavailable with Native AOT. Use statically registered types and delegates instead.")]
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
-    public TType Generate<TType>()
+    public TType Generate<[global::Soenneker.Gen.Reflection.GenerateMemberAccessors] TType>()
     {
         Initialize();
 
@@ -67,7 +67,7 @@ public sealed class AutoFaker : IAutoFaker
 
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Runtime reflection can require generic instantiations unavailable with Native AOT. Use statically registered types and delegates instead.")]
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
-    public List<TType> Generate<TType>(int count)
+    public List<TType> Generate<[global::Soenneker.Gen.Reflection.GenerateMemberAccessors] TType>(int count)
     {
         Initialize();
 
@@ -112,7 +112,7 @@ public sealed class AutoFaker : IAutoFaker
     /// <returns>The generated instance.</returns>
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Runtime reflection can require generic instantiations unavailable with Native AOT. Use statically registered types and delegates instead.")]
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
-    public static TType GenerateStatic<TType>(Action<IAutoGenerateConfigBuilder>? configure = null)
+    public static TType GenerateStatic<[global::Soenneker.Gen.Reflection.GenerateMemberAccessors] TType>(Action<IAutoGenerateConfigBuilder>? configure = null)
     {
         var faker = new AutoFaker(configure);
         return faker.Generate<TType>()!;
@@ -128,7 +128,7 @@ public sealed class AutoFaker : IAutoFaker
     /// <returns>The generated collection of instances.</returns>
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Runtime reflection can require generic instantiations unavailable with Native AOT. Use statically registered types and delegates instead.")]
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
-    public static List<TType> GenerateStatic<TType>(int count, Action<IAutoGenerateConfigBuilder>? configure = null)
+    public static List<TType> GenerateStatic<[global::Soenneker.Gen.Reflection.GenerateMemberAccessors] TType>(int count, Action<IAutoGenerateConfigBuilder>? configure = null)
     {
         var faker = new AutoFaker(configure);
         return faker.Generate<TType>(count);

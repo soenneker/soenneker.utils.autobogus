@@ -2,6 +2,7 @@
     <PropertyGroup>
         <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
         <Nullable>enable</Nullable>
+        <SoennekerReflectionGenerateMetadata>false</SoennekerReflectionGenerateMetadata>
         <Platforms>AnyCPU</Platforms>
         <NoWarn>$(NoWarn);1591</NoWarn>
     </PropertyGroup>
@@ -45,6 +46,12 @@
         <PackageReference Include="Bogus" Version="35.6.5" />
         <PackageReference Include="Soenneker.Extensions.FieldInfo" Version="11.0.99" />
         <PackageReference Include="Soenneker.Extensions.MemberInfo" Version="11.0.94" />
+        <PackageReference Include="Soenneker.Gen.Reflection" Version="11.0.61">
+          <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+          <PrivateAssets>all</PrivateAssets>
+          <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+          <PrivateAssets>all</PrivateAssets>
+        </PackageReference>
         <PackageReference Include="Soenneker.Reflection.Cache" Version="11.0.775" />
     </ItemGroup>
 </Project>

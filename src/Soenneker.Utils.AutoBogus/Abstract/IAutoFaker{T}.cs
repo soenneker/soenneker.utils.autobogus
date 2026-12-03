@@ -13,7 +13,7 @@ namespace Soenneker.Utils.AutoBogus.Abstract;
 /// instances of <typeparamref name="TType"/> without manually defining rules for each property. It supports rule sets for
 /// different generation scenarios and integrates with the AutoBogus configuration system.
 /// </remarks>
-public interface IAutoFaker<TType> where TType : class
+public interface IAutoFaker<[global::Soenneker.Gen.Reflection.GenerateMemberAccessors] TType> where TType : class
 {
     /// <summary>
     /// Gets or sets the configuration that controls how instances are generated, including recursion depth, tree depth, skip lists, and overrides.

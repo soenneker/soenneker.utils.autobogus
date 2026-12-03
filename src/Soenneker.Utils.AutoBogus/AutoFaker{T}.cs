@@ -16,7 +16,7 @@ namespace Soenneker.Utils.AutoBogus;
 /// </summary>
 /// <typeparam name="TType">The type of instance to generate.</typeparam>
 /// <inheritdoc cref="IAutoFaker{TType}" />
-public class AutoFaker<TType> : Faker<TType>, IAutoFaker<TType> where TType : class
+public class AutoFaker<[global::Soenneker.Gen.Reflection.GenerateMemberAccessors] TType> : Faker<TType>, IAutoFaker<TType> where TType : class
 {
     public AutoFakerConfig Config { get; set; }
 

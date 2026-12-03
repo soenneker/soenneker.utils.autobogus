@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Soenneker.Reflection.Cache;
 using Soenneker.Reflection.Cache.Options;
 
@@ -17,6 +17,8 @@ public sealed class CacheService
     private Lazy<ReflectionCache> _cacheLazy;
 
     private readonly ReflectionCacheOptions? _reflectionCacheOptions;
+
+    internal bool UsesDefaultOptions => _reflectionCacheOptions == null;
 
     public CacheService(ReflectionCacheOptions? reflectionCacheOptions = null)
     {
