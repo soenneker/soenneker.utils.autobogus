@@ -15,7 +15,7 @@ internal sealed class SetGenerator<TType> : IAutoFakerGenerator
     {
         ISet<TType> set;
 
-        if (context.CachedType.IsInterface)
+        if (context.CachedType.IsInterface || context.CachedType.Type == typeof(HashSet<TType>))
         {
             set = new HashSet<TType>();
         }
@@ -23,7 +23,8 @@ internal sealed class SetGenerator<TType> : IAutoFakerGenerator
         {
             try
             {
-                set = (ISet<TType>)Activator.CreateInstance(context.CachedType.Type);
+                var type = context.CachedType.Type!;
+                set = (ISet<TType>)Activator.CreateInstance(type)!;
             }
             catch //(Exception e)
             {

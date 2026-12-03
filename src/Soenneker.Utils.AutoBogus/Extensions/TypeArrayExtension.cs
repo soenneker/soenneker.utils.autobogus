@@ -6,15 +6,15 @@ namespace Soenneker.Utils.AutoBogus.Extensions;
 
 internal static class TypeArrayExtension
 {
-    internal static (CachedType?, GenericCollectionType?) GetTypeOfGenericCollectionFromInterfaceTypes(this List<CachedType> cachedTypes)
+    internal static (CachedType?, GenericCollectionType?) GetTypeOfGenericCollectionFromInterfaceTypes(this IReadOnlyList<CachedType> cachedTypes, CachedType? genericType = null)
     {
         var genericCollectionType = GenericCollectionType.Unknown;
 
         CachedType? returnType = null;
 
-        for (var i = 0; i < cachedTypes.Count; i++)
+        for (int i = genericType == null ? 0 : -1; i < cachedTypes.Count; i++)
         {
-            CachedType cachedType = cachedTypes[i];
+            CachedType cachedType = i < 0 ? genericType! : cachedTypes[i];
 
             switch (cachedType.Type.Name)
             {

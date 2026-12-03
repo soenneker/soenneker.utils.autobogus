@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Soenneker.Gen.Reflection;
 using Soenneker.Reflection.Cache.Types;
 using Soenneker.Utils.AutoBogus.Context;
 using Soenneker.Utils.AutoBogus.Enums;
@@ -77,20 +78,37 @@ public static class AutoFakerGeneratorFactory
             cachedType = cachedType.GetCachedElementType();
         }
 
+        var modelType = context.CacheService.UsesDefaultOptions ? cachedType.Type : null;
+        if (modelType != null && cachedType.IsGenericType &&
+            GeneratedReflection.TryVisitGenericArguments(modelType, CollectionGeneratorVisitor.Instance, out var collection) && collection != null)
+            return collection;
+
+        var plan = modelType != null ? GeneratedReflection.GetPlan(modelType) : null;
+
+        if (plan != null && !cachedType.IsGenericType &&
+            plan.TryVisitBaseArguments(true, InheritedCollectionGeneratorVisitor.Instance, out var inherited) && inherited != null)
+            return inherited;
+
         // Do some type -> generator mapping
         if (cachedType.IsArray)
         {
+            if (plan?.TryVisitElementType(ArrayGeneratorVisitor.Instance, out var array) == true)
+                return array;
             cachedType = cachedType.GetCachedElementType();
             return CreateGenericGenerator(CachedTypeService.ArrayGenerator.Value, cachedType);
         }
 
         if (cachedType.IsEnum)
         {
+            if (plan?.TryVisitEnum(EnumGeneratorVisitor.Instance, out var enumGenerator) == true)
+                return enumGenerator;
             return CreateGenericGenerator(CachedTypeService.EnumGenerator.Value, cachedType);
         }
 
         if (cachedType.IsNullable)
         {
+            if (plan?.TryVisitNullableUnderlyingType(NullableGeneratorVisitor.Instance, out var nullableGenerator) == true)
+                return nullableGenerator;
             cachedType = cachedType.GetCachedGenericArguments()![0];
             return CreateGenericGenerator(CachedTypeService.NullableGenerator.Value, cachedType);
         }
@@ -108,10 +126,14 @@ public static class AutoFakerGeneratorFactory
             return CreateGenericGenerator(CachedTypeService.WeakReferenceGenerator.Value, cachedType);
         }
 
-        (CachedType? collectionType, GenericCollectionType? genericCollectionType) = GenericTypeUtil.GetGenericCollectionType(cachedType);
+        (CachedType? collectionType, GenericCollectionType? genericCollectionType) = GenericTypeUtil.GetGenericCollectionType(cachedType, plan);
 
         if (collectionType != null)
         {
+            if (genericCollectionType != GenericCollectionType.Enumerable && collectionType.Type is { } contract &&
+                plan?.TryVisitInterfaceArguments(contract, CollectionGeneratorVisitor.Instance, out var specialized) == true && specialized != null)
+                return specialized;
+
             // For generic types we need to interrogate the inner types
             CachedType[] generics = collectionType.GetCachedGenericArguments()!;
 
@@ -185,18 +207,20 @@ public static class AutoFakerGeneratorFactory
             }
         }
 
-        if (BaseDataTableGenerator.TryCreateGenerator(context, cachedType, out BaseDataTableGenerator dataTableGenerator))
+        // Both DataTable and DataSet derive from MarshalByValueComponent.
+        if (plan?.BaseType != typeof(object))
         {
-            return dataTableGenerator;
-        }
-
-        if (BaseDataSetGenerator.TryCreateGenerator(context, cachedType, out BaseDataSetGenerator dataSetGenerator))
-        {
-            return dataSetGenerator;
+            if (BaseDataTableGenerator.TryCreateGenerator(context, cachedType, out var dataTableGenerator))
+                return dataTableGenerator;
+            if (BaseDataSetGenerator.TryCreateGenerator(context, cachedType, out var dataSetGenerator))
+                return dataSetGenerator;
         }
 
         if (cachedType.IsEnumValue)
         {
+            if (plan?.GetMember("List", System.Reflection.MemberTypes.Property)?.StaticPropertyGetter != null &&
+                cachedType.GetCachedProperty("List")?.PropertyInfo is { } property && GeneratedReflection.ResolveStaticGetter(property) is { } getter)
+                return new Types.Enums.EnumValuesGenerator(cachedType, getter);
             return GeneratorService.GetEnumValuesGenerator();
         }
 
@@ -207,8 +231,22 @@ public static class AutoFakerGeneratorFactory
 
         if (cachedType.IsSmartEnum)
         {
+            var enumPlan = plan ?? (cachedType.Type is { } type ? GeneratedReflection.GetPlan(type) : null);
+            if (enumPlan != null && ReferenceEquals(context.CachedType, cachedType))
+            {
+                System.Type? listOwner = null;
+                System.Func<object?>? getter = null;
+                if (enumPlan.TryFindGenericBaseByNamePrefix("SmartEnum`2", System.StringComparison.CurrentCulture, out listOwner) &&
+                    listOwner != null && context.CacheService.Cache.GetCachedType(listOwner).GetCachedProperty("List")?.PropertyInfo is { } selected)
+                    getter = GeneratedReflection.ResolveStaticGetter(selected);
+                if (getter != null || !context.CacheService.UsesDefaultOptions)
+                    return new Types.Enums.SmartEnumGenerator(cachedType, enumPlan, !context.CacheService.UsesDefaultOptions, listOwner, getter);
+            }
             return GeneratorService.GetSmartEnumGenerator();
         }
+
+        if (plan?.TryVisit(TypeGeneratorVisitor.Instance, out var generator) == true)
+            return generator;
 
         return CreateGenericGenerator(CachedTypeService.TypeGenerator.Value, cachedType);
     }

@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <OutputType>Exe</OutputType>
+        <SoennekerReflectionInterceptGenericDispatch>true</SoennekerReflectionInterceptGenericDispatch>
         <TargetFramework>net11.0</TargetFramework>
         <Features>$(Features);runtime-async=on</Features>
         <Nullable>enable</Nullable>
@@ -22,7 +23,7 @@
         <PackageReference Include="Microsoft.OData.Client" Version="9.0.0" />
         <PackageReference Include="Soenneker.Tests.Attributes.Local" Version="11.0.203" />
         <PackageReference Include="Soenneker.Tests.Benchmark" Version="11.0.271" />
-        <PackageReference Include="TUnit" Version="1.90.2" />
+        <PackageReference Include="TUnit" Version="1.90.3" />
     </ItemGroup>
 
     <ItemGroup>

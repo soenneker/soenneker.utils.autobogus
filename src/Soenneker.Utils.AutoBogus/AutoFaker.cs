@@ -8,6 +8,7 @@ using Soenneker.Utils.AutoBogus.Config;
 using Soenneker.Utils.AutoBogus.Config.Abstract;
 using Soenneker.Utils.AutoBogus.Context;
 using Soenneker.Utils.AutoBogus.Extensions;
+using Soenneker.Utils.AutoBogus.Generators;
 using Soenneker.Utils.AutoBogus.Services;
 
 namespace Soenneker.Utils.AutoBogus;
@@ -78,13 +79,15 @@ public sealed class AutoFaker : IAutoFaker
 
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Runtime reflection can require generic instantiations unavailable with Native AOT. Use statically registered types and delegates instead.")]
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
-    [global::Soenneker.Gen.Reflection.GenerateGenericDispatch]
-    public object Generate(Type type)
+    [global::Soenneker.Gen.Reflection.GenerateGenericDispatch(AllowDirectCall = true)]
+    public object Generate([global::Soenneker.Gen.Reflection.GenerateMemberAccessors] Type type)
     {
-        var generated = global::Soenneker.Gen.Reflection.GeneratedReflection.GetGenericMethod(typeof(AutoFaker), nameof(Generate), type)
-            ?? global::Soenneker.Gen.Reflection.GeneratedReflection.GetGenericMethod(typeof(IAutoFaker), nameof(Generate), type);
-        if (generated != null)
-            return generated.Invoke(this)!;
+        if (global::Soenneker.Gen.Reflection.GeneratedReflection.TryInvokeGeneric(typeof(AutoFaker), nameof(Generate), type, this, out var value) ||
+            global::Soenneker.Gen.Reflection.GeneratedReflection.TryInvokeGeneric(typeof(IAutoFaker), nameof(Generate), type, this, out value))
+            return value!;
+        if (type is { } model && global::Soenneker.Gen.Reflection.GeneratedReflection.GetPlan(model)?.TryVisit<AutoFaker, object?>(GenerateValueVisitor.Instance, this, out var generated) == true)
+            return generated!;
+
         Initialize();
 
         // Use Reflection.Cache's CachedMethod generic construction + compiled invokers (avoid MakeGenericMethod + reflection Invoke).

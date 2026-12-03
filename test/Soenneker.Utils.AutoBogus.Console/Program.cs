@@ -12,7 +12,31 @@ public class Program
     {
         if (args.Length > 0 && args[0] == "--benchmark-accessors")
         {
-            BenchmarkSwitcher.FromTypes([typeof(GeneratedAccessorBenchmarks)]).Run(args[1..]);
+            BenchmarkSwitcher.FromTypes([typeof(GeneratedAccessorBenchmarks), typeof(NestedModelGenerationBenchmarks)]).Run(args[1..]);
+            return;
+        }
+
+        if (args.Length > 0 && args[0] == "--benchmark-constructors")
+        {
+            BenchmarkSwitcher.FromTypes([typeof(ParameterizedConstructorBenchmarks)]).Run(args[1..]);
+            return;
+        }
+
+        if (args.Length > 0 && args[0] == "--benchmark-arrays")
+        {
+            BenchmarkSwitcher.FromTypes([typeof(ReadOnlyArrayBenchmarks), typeof(ShallowArrayBenchmarks)]).Run(args[1..]);
+            return;
+        }
+
+        if (args.Length > 0 && args[0] == "--benchmark-collection-factories")
+        {
+            BenchmarkSwitcher.FromTypes([typeof(CollectionFactoryBenchmarks), typeof(TypedTableFactoryBenchmarks), typeof(GetterCollectionBenchmarks)]).Run(args[1..]);
+            return;
+        }
+
+        if (args.Length > 0 && args[0] == "--benchmark-runtime-generation")
+        {
+            BenchmarkSwitcher.FromTypes([typeof(RuntimeGenerateBenchmarks)]).Run(args[1..]);
             return;
         }
 

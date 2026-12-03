@@ -183,6 +183,35 @@ partial class AutoGeneratorsFixture
     public class DataTableGeneratorFacet
         : AutoGeneratorsFixture
     {
+        [Test]
+        public void Registered_custom_column_values_use_the_current_faker_context()
+        {
+            var model = typeof(Dtos.Complex.CustomOrder);
+            Soenneker.Gen.Reflection.GeneratedReflection.GetPlan<Dtos.Complex.CustomOrder>().Should().NotBeNull();
+            var table = new DataTable();
+            table.Columns.Add("Custom", model);
+            var context = CreateContext(typeof(DataTable), [new Overrides.CustomOrderOverride()], dataTableRowCountFunctor: 2);
+            BaseDataTableGenerator.PopulateRows(table, context);
+            table.Rows.Count.Should().Be(2);
+            foreach (DataRow row in table.Rows)
+                ((Dtos.Complex.CustomOrder)row[0]).CustomId.Should().Be("Blah");
+        }
+
+        [Test]
+        public void Registered_table_resolves_its_row_type_through_the_generated_consumer_plan()
+        {
+            var plan = Soenneker.Gen.Reflection.GeneratedReflection.GetPlan<TypedDataTable1>()!;
+            plan.TryGetGenericBaseArgument(typeof(TypedTableBase<>), 0, out var compiledRow).Should().BeTrue();
+            compiledRow.Should().Be(typeof(TypedDataRow1));
+
+            var context = CreateContext(typeof(TypedDataTable1));
+            var cached = context.CacheService.Cache.GetCachedType(typeof(TypedDataTable1));
+            BaseDataTableGenerator.IsTypedDataTableType(context, cached, out var row).Should().BeTrue();
+            row.Should().Be(compiledRow);
+            BaseDataTableGenerator.TryCreateGenerator(context, cached, out var generator).Should().BeTrue();
+            generator.Should().BeOfType<Soenneker.Utils.AutoBogus.Generators.Types.DataTables.GeneratedDataTableGenerator>();
+        }
+
         public static IEnumerable<object[]> GetTryCreateGeneratorTestCases()
         {
             yield return [typeof(DataTable), true];

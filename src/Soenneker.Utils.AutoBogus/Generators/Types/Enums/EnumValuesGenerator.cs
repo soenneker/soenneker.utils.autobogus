@@ -8,14 +8,15 @@ using System.Collections;
 namespace Soenneker.Utils.AutoBogus.Generators.Types.Enums;
 
 /// <inheritdoc cref="IAutoFakerGenerator" />
-internal sealed class EnumValuesGenerator : IAutoFakerGenerator
+internal sealed class EnumValuesGenerator(CachedType? boundType = null, Func<object?>? listGetter = null) : IAutoFakerGenerator
 {
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Automatic test data generation discovers arbitrary constructors and members at runtime.")]
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Automatic test data generation constructs generic generators at runtime.")]
     object IAutoFakerGenerator.Generate(AutoFakerContext context)
     {
         // Soenneker.Gen.EnumValues emits: public static IReadOnlyList<T> List => __values;
-        IEnumerable? values = GetList(context.CachedType!);
+        IEnumerable? values = listGetter != null && ReferenceEquals(boundType, context.CachedType)
+            ? listGetter() as IEnumerable : GetList(context.CachedType!);
 
         if (values == null)
             return null!;

@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Data;
 using System.Threading;
+using Soenneker.Gen.Reflection;
 using Soenneker.Reflection.Cache.Types;
 using Soenneker.Utils.AutoBogus.Context;
 using Soenneker.Utils.AutoBogus.Generators.Abstract;
@@ -39,9 +40,28 @@ internal abstract class BaseDataTableGenerator : IAutoFakerGenerator
     }
 
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
-    public static bool IsTypedDataTableType(AutoFakerContext context, CachedType cachedType, out Type rowType)
+    public static bool IsTypedDataTableType(AutoFakerContext context, CachedType cachedType, out Type rowType) =>
+        IsTypedDataTableType(context, cachedType, out rowType, out _);
+
+    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Unregistered tables use runtime base type discovery.")]
+    private static bool IsTypedDataTableType(AutoFakerContext context, CachedType cachedType, out Type rowType, out GeneratedTypePlan? plan)
     {
+        plan = null;
         rowType = default;
+
+        Type? tableType = cachedType.Type;
+        if (tableType == null || !typeof(DataTable).IsAssignableFrom(tableType))
+            return false;
+
+        plan = GeneratedReflection.GetPlan(tableType);
+        if (plan?.TryGetGenericBaseArgument(typeof(TypedTableBase<>), 0, out var compiledRow) == true)
+        {
+            rowType = compiledRow!;
+            return true;
+        }
+
+        if (plan?.TryFindGenericBase(typeof(TypedTableBase<>), out var closed) == true && closed == null)
+            return false;
 
         while (cachedType.Type != null)
         {
@@ -51,10 +71,11 @@ internal abstract class BaseDataTableGenerator : IAutoFakerGenerator
                 return true;
             }
 
-            if (cachedType.Type.BaseType == null)
+            var baseType = cachedType.Type.BaseType;
+            if (baseType == null)
                 break;
 
-            cachedType = context.CacheService.Cache.GetCachedType(cachedType.Type.BaseType);
+            cachedType = context.CacheService.Cache.GetCachedType(baseType);
         }
 
         return false;
@@ -68,8 +89,13 @@ internal abstract class BaseDataTableGenerator : IAutoFakerGenerator
 
         if (tableType.Type == typeof(DataTable))
             generator = new UntypedDataTableGenerator();
-        else if (IsTypedDataTableType(context, tableType, out Type? rowType))
+        else if (IsTypedDataTableType(context, tableType, out Type? rowType, out var plan))
         {
+            if (context.CacheService.UsesDefaultOptions && plan?.GetConstructor() is { } constructor)
+            {
+                generator = new GeneratedDataTableGenerator(constructor);
+                return true;
+            }
             Type generatorType = typeof(TypedDataTableGenerator<,>).MakeGenericType(tableType.Type, rowType);
 
             generator = (BaseDataTableGenerator) Activator.CreateInstance(generatorType);
@@ -256,6 +282,9 @@ internal abstract class BaseDataTableGenerator : IAutoFakerGenerator
                     return context.Faker.Date.Future() - context.Faker.Date.Future();
                 if (dataColumn.DataType == typeof(Guid))
                     return context.Faker.Random.Guid();
+
+                if (GeneratedReflection.GetPlan(dataColumn.DataType)?.TryVisit<AutoFakerContext, object?>(GenerateValueVisitor.Instance, context, out var generated) == true)
+                    return generated!;
 
                 Proxy proxy = GetProxy(dataColumn.DataType);
                 return proxy.Generate(context);

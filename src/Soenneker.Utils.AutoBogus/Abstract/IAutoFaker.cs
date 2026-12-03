@@ -81,7 +81,7 @@ public interface IAutoFaker
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Runtime reflection can require generic instantiations unavailable with Native AOT. Use statically registered types and delegates instead.")]
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
     [global::Soenneker.Gen.Reflection.GenerateGenericDispatch]
-    object Generate(Type type);
+    object Generate([global::Soenneker.Gen.Reflection.GenerateMemberAccessors] Type type);
 
     /// <summary>
     /// Configures all faker instances and generate requests.

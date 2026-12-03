@@ -13,22 +13,17 @@ internal sealed class ListGenerator<TType> : IAutoFakerGenerator
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Automatic test data generation constructs generic generators at runtime.")]
     object IAutoFakerGenerator.Generate(AutoFakerContext context)
     {
-        List<TType> list;
+        if (context.CachedType.IsInterface || (context.CacheService.UsesDefaultOptions && context.CachedType.Type == typeof(List<TType>)))
+            return context.GenerateMany<TType>();
 
-        if (context.CachedType.IsInterface)
+        List<TType> list;
+        try
         {
-            list = [];
+            list = context.CachedType.CreateInstance<List<TType>>();
         }
-        else
+        catch (Exception)
         {
-            try
-            {
-                list = context.CachedType.CreateInstance<List<TType>>();
-            }
-            catch (Exception)
-            {
-                list = [];
-            }
+            return context.GenerateMany<TType>();
         }
 
         List<TType> items = context.GenerateMany<TType>();

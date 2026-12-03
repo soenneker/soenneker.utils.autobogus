@@ -28,8 +28,11 @@ public class GeneratedAccessorBenchmarks
             throw new InvalidOperationException("The benchmark requires one registered and one runtime-only model.");
         _generated.UseSeed(100);
         _cached.UseSeed(100);
-        Generated();
-        ReflectionCache();
+        var generated = Generated();
+        var cached = ReflectionCache();
+        if (generated.First != cached.First || generated.Second != cached.Second ||
+            generated.Enabled != cached.Enabled || generated.Count != cached.Count)
+            throw new InvalidOperationException("The seeded generators produced different member values.");
     }
 
     [Benchmark, BenchmarkCategory("Warm")]

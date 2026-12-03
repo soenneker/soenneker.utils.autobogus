@@ -23,8 +23,7 @@ internal sealed class DictionaryGenerator<TKey, TValue> : IAutoFakerGenerator
         IDictionary<TKey, TValue> items;
         CachedType? ct = context.CachedType;
 
-        bool isExactBclDict = ct.Type.IsConstructedGenericType &&
-                              ct.Type.GetGenericTypeDefinition() == typeof(Dictionary<,>);
+        bool isExactBclDict = ct.Type == typeof(Dictionary<TKey, TValue>);
 
         if (!ct.IsInterface && !isExactBclDict)
         {

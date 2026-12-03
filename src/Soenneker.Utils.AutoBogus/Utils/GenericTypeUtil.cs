@@ -1,4 +1,5 @@
-using System.Collections.Generic;
+using System;
+using Soenneker.Gen.Reflection;
 using Soenneker.Reflection.Cache.Types;
 using Soenneker.Utils.AutoBogus.Enums;
 using Soenneker.Utils.AutoBogus.Extensions;
@@ -8,28 +9,16 @@ namespace Soenneker.Utils.AutoBogus.Utils;
 internal static class GenericTypeUtil
 {
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
-    internal static (CachedType?, GenericCollectionType?) GetGenericCollectionType(CachedType cachedType)
+    internal static (CachedType?, GenericCollectionType?) GetGenericCollectionType(CachedType cachedType, GeneratedTypePlan? plan = null)
     {
-        CachedType[] interfaces = cachedType.GetCachedInterfaces()!;
-
-        var interfacesList = new List<CachedType>(interfaces.Length + 1);
-
-        if (cachedType.IsGenericType)
-            interfacesList.Add(cachedType);
-
-        for (var i = 0; i < interfaces.Length; i++)
-        {
-            CachedType interfaceType = interfaces[i];
-
-            interfacesList.Add(interfaceType);
-        }
-
-        // If we have no types to check (no interfaces and type isn't generic), return null
-        if (interfacesList.Count == 0)
+        if (plan != null && (plan.Traits & GeneratedTypeTraits.ConstructedGenericType) == 0 && plan.ImplementsGenericInterface() == false)
             return (null, null);
 
-        (CachedType?, GenericCollectionType?) result = interfacesList.GetTypeOfGenericCollectionFromInterfaceTypes();
+        var interfaces = plan?.InterfaceCount == 0 ? Array.Empty<CachedType>() : cachedType.GetCachedInterfaces()!;
+        var genericType = cachedType.IsGenericType ? cachedType : null;
+        if (interfaces.Length == 0 && genericType == null)
+            return (null, null);
 
-        return result;
+        return interfaces.GetTypeOfGenericCollectionFromInterfaceTypes(genericType);
     }
 }

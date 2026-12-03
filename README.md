@@ -9,6 +9,8 @@ Automatic object creation and population backed by [Bogus](https://github.com/bc
 
 It generates primitives, collections, dictionaries, and populated object graphs without requiring a rule for every member. Use `AutoFaker<T>` when you also need normal Bogus rules for a particular model.
 
+Powered by [Soenneker.Gen.Reflection](https://github.com/soenneker/soenneker.gen.reflection) and [Soenneker.Reflection.Cache](https://github.com/soenneker/soenneker.reflection.cache).
+
 ## Installation
 
 ```bash

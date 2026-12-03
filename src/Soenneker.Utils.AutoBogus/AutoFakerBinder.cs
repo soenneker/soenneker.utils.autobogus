@@ -64,7 +64,7 @@ public class AutoFakerBinder : IAutoFakerBinder
         var (generated, constructor, parameterTypes) = GetConstructor(context.CachedType, context.CacheService);
         if (generated != null)
         {
-            if (generated.ParameterTypes.Count == 0)
+            if (parameterTypes!.Length == 0)
                 return (TType?)generated.Invoke(null);
             return (TType?)InvokeGenerated(generated, parameterTypes!, cachedType, context);
         }
@@ -169,13 +169,10 @@ public class AutoFakerBinder : IAutoFakerBinder
             {
                 if (!member.IsReadOnly)
                 {
-                    // Only set if the value type is assignable to the member type
-                    Type? memberType = member.CachedType.Type;
-
-                    if (memberType != null && memberType.IsInstanceOfType(value))
-                    {
-                        member.Setter.Invoke(instance, value);
-                    }
+                    if (member.CheckedSetter is { } assign)
+                        assign(instance, value);
+                    else if (member.CachedType.Type?.IsInstanceOfType(value) == true)
+                        member.Setter!.Invoke(instance, value);
                 }
                 else
                 {
@@ -210,7 +207,7 @@ public class AutoFakerBinder : IAutoFakerBinder
         // If ShallowGenerate is enabled, skip complex reference types (but keep primitives, value types, strings, collections, etc.)
         if (config.ShallowGenerate)
         {
-            if (IsComplexReferenceType(autoMember.CachedType, autoMember))
+            if (autoMember.SkipDuringShallowGeneration ?? IsComplexReferenceType(autoMember.CachedType, autoMember))
             {
                 return true;
             }
@@ -326,41 +323,7 @@ public class AutoFakerBinder : IAutoFakerBinder
             return false;
         }
 
-        // Value types (structs) are not complex reference types
-        if (cachedType.IsValueType)
-            return false;
-
-        // Primitives are not complex
-        if (cachedType.Type != null && cachedType.Type.IsPrimitive)
-            return false;
-
-        // String is not a complex reference type (it's a special case)
-        if (cachedType.Type == typeof(string))
-            return false;
-
-        // Enums are not complex
-        if (cachedType.IsEnum)
-            return false;
-
-        // Delegates are not complex
-        if (cachedType.IsDelegate)
-            return false;
-
-        // For nullable types, check the underlying type
-        if (cachedType.IsNullable)
-        {
-            CachedType[]? generics = cachedType.GetCachedGenericArguments();
-            if (generics != null && generics.Length > 0)
-            {
-                // Recursively check the underlying type
-                return IsElementTypeComplex(generics[0]);
-            }
-            // If we can't determine the underlying type, don't skip (allow generation)
-            return false;
-        }
-
-        // Everything else is a complex reference type (class)
-        return true;
+        return IsElementTypeComplex(cachedType);
     }
 
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Generating parameter values may need runtime generic instantiations.")]
@@ -369,18 +332,22 @@ public class AutoFakerBinder : IAutoFakerBinder
     {
         object? Argument(int index)
         {
-            context.Setup(owner, parameterTypes[index], call.ParameterNames[index]);
+            context.Setup(owner, parameterTypes[index], call.GetParameterName(index));
             return AutoFakerGeneratorFactory.GetGenerator(context).Generate(context);
         }
 
-        switch (call.ParameterTypes.Count)
+        switch (parameterTypes.Length)
         {
             case 1: return call.Invoke(null, Argument(0));
             case 2: return call.Invoke(null, Argument(0), Argument(1));
             case 3: return call.Invoke(null, Argument(0), Argument(1), Argument(2));
             case 4: return call.Invoke(null, Argument(0), Argument(1), Argument(2), Argument(3));
+            case 5: return call.Invoke(null, Argument(0), Argument(1), Argument(2), Argument(3), Argument(4));
+            case 6: return call.Invoke(null, Argument(0), Argument(1), Argument(2), Argument(3), Argument(4), Argument(5));
+            case 7: return call.Invoke(null, Argument(0), Argument(1), Argument(2), Argument(3), Argument(4), Argument(5), Argument(6));
+            case 8: return call.Invoke(null, Argument(0), Argument(1), Argument(2), Argument(3), Argument(4), Argument(5), Argument(6), Argument(7));
             default:
-                var arguments = new object?[call.ParameterTypes.Count];
+                var arguments = new object?[parameterTypes.Length];
                 for (int i = 0; i < arguments.Length; i++)
                     arguments[i] = Argument(i);
                 return call.Invoke(null, arguments);
@@ -390,49 +357,9 @@ public class AutoFakerBinder : IAutoFakerBinder
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
     private static bool IsElementTypeComplex(CachedType elementCachedType)
     {
-        // Value types (structs) are not complex
-        if (elementCachedType.IsValueType)
-            return false;
-
-        // Primitives are not complex
-        if (elementCachedType.Type != null && elementCachedType.Type.IsPrimitive)
-            return false;
-
-        // String is not a complex reference type
-        if (elementCachedType.Type == typeof(string))
-            return false;
-
-        // Enums are not complex
-        if (elementCachedType.IsEnum)
-            return false;
-
-        // Delegates are not complex
-        if (elementCachedType.IsDelegate)
-            return false;
-
-        // For nullable types, check the underlying type
-        if (elementCachedType.IsNullable)
-        {
-            CachedType[]? generics = elementCachedType.GetCachedGenericArguments();
-            if (generics != null && generics.Length > 0)
-            {
-                // Recursively check the underlying type
-                return IsElementTypeComplex(generics[0]);
-            }
-            // If we can't determine the underlying type, don't skip (allow generation)
-            return false;
-        }
-
-        // Arrays of arrays - check the inner element type recursively
-        if (elementCachedType.IsArray)
-        {
-            CachedType? innerElementCachedType = elementCachedType.GetCachedElementType();
-            if (innerElementCachedType != null)
-                return IsElementTypeComplex(innerElementCachedType);
-        }
-
-        // Everything else is a complex reference type (class)
-        return true;
+        while (elementCachedType.IsArray && elementCachedType.GetCachedElementType() is { } inner)
+            elementCachedType = inner;
+        return !elementCachedType.IsValueType && elementCachedType.Type != typeof(string) && !elementCachedType.IsDelegate;
     }
 
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
@@ -442,44 +369,10 @@ public class AutoFakerBinder : IAutoFakerBinder
         if (_constructorsCache.TryGetValue(cachedType, out var cached))
             return cached;
 
-        if (cacheService.UsesDefaultOptions && cachedType.Type is { IsClass: true } type && !cachedType.IsEnumerable &&
-            GeneratedReflection.GetPlan(type) is { } plan)
-        {
-            var generated = plan.GetConstructor();
-            if (generated == null && plan.HasCompletePublicConstructors)
-            {
-                foreach (var candidate in plan.Constructors)
-                {
-                    bool viable = true;
-                    bool byRef = false;
-                    for (int i = 0; i < candidate.ParameterTypes.Count; i++)
-                    {
-                        var parameter = candidate.GetParameter(i);
-                        byRef |= parameter.ParameterType.IsByRef;
-                        if (parameter.GenericTypeDefinition == typeof(Func<>))
-                        {
-                            viable = false;
-                            break;
-                        }
-                    }
-                    if (!viable)
-                        continue;
-                    // Preserve the existing binder behavior for by-reference constructor parameters.
-                    if (!byRef)
-                        generated = candidate;
-                    break;
-                }
-            }
-            if (generated != null)
-            {
-                var types = generated.ParameterTypes;
-                var parameterTypes = types.Count == 0 ? Array.Empty<CachedType>() : new CachedType[types.Count];
-                for (int i = 0; i < parameterTypes.Length; i++)
-                    parameterTypes[i] = cacheService.Cache.GetCachedType(types[i]);
-                _constructorsCache.TryAdd(cachedType, (generated, null, parameterTypes));
-                return (generated, null, parameterTypes);
-            }
-        }
+        var plan = cacheService.UsesDefaultOptions && cachedType.Type is { } type ? GeneratedReflection.GetPlan(type) : null;
+        if (plan != null && (plan.Traits & GeneratedTypeTraits.Class) != 0 &&
+            SelectGeneratedConstructor(plan, cachedType) is { HasByRefParameters: false } generated)
+            return BindConstructor(generated, null);
 
         CachedConstructor? cachedConstructor;
         ReadOnlySpan<CachedConstructor> constructors = cachedType.GetCachedConstructors().AsSpan();
@@ -493,8 +386,7 @@ public class AutoFakerBinder : IAutoFakerBinder
             cachedConstructor = ResolveTypedConstructor(CachedTypeService.IDictionary.Value, constructors);
             if (cachedConstructor != null)
             {
-                _constructorsCache.TryAdd(cachedType, (null, cachedConstructor, null));
-                return (null, cachedConstructor, null);
+                return BindConstructor(null, cachedConstructor);
             }
         }
 
@@ -503,8 +395,7 @@ public class AutoFakerBinder : IAutoFakerBinder
             cachedConstructor = ResolveTypedConstructor(CachedTypeService.IEnumerable.Value, constructors);
             if (cachedConstructor != null)
             {
-                _constructorsCache.TryAdd(cachedType, (null, cachedConstructor, null));
-                return (null, cachedConstructor, null);
+                return BindConstructor(null, cachedConstructor);
             }
         }
 
@@ -521,8 +412,7 @@ public class AutoFakerBinder : IAutoFakerBinder
             // If parameterless, cache and return immediately.
             if (parameters.IsEmpty)
             {
-                _constructorsCache.TryAdd(cachedType, (null, constructor, null));
-                return (null, constructor, null);
+                return BindConstructor(null, constructor);
             }
 
             // Check if all parameters are valid.
@@ -545,11 +435,50 @@ public class AutoFakerBinder : IAutoFakerBinder
         // Cache and return the constructor with parameters, if found.
         if (constructorWithParameters != null)
         {
-            _constructorsCache.TryAdd(cachedType, (null, constructorWithParameters, null));
-            return (null, constructorWithParameters, null);
+            return BindConstructor(null, constructorWithParameters);
         }
 
         return default;
+
+        (GeneratedCall?, CachedConstructor?, CachedType[]?) BindConstructor(GeneratedCall? call, CachedConstructor? selected)
+        {
+            if (selected?.ConstructorInfo is { } descriptor)
+                call = plan?.ResolveCall(descriptor);
+            CachedType[]? parameterTypes = null;
+            if (call is { HasByRefParameters: false })
+            {
+                parameterTypes = call.ParameterCount == 0 ? Array.Empty<CachedType>() : new CachedType[call.ParameterCount];
+                for (int i = 0; i < parameterTypes.Length; i++)
+                    parameterTypes[i] = cacheService.Cache.GetCachedType(call.GetParameterType(i));
+                selected = null;
+            }
+            else call = null;
+            var binding = (call, selected, parameterTypes);
+            _constructorsCache.TryAdd(cachedType, binding);
+            return binding;
+        }
+    }
+
+    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Incomplete interface metadata uses the configured reflection cache.")]
+    private static GeneratedCall? SelectGeneratedConstructor(GeneratedTypePlan plan, CachedType cachedType)
+    {
+        bool enumerable = plan.ImplementsInterface(typeof(IEnumerable)) ?? cachedType.IsEnumerable;
+        if (enumerable && !plan.HasCompleteInstanceConstructors)
+            return null;
+
+        var selected = plan.GetConstructor();
+        if (selected == null && plan.HasCompletePublicConstructors)
+            selected = plan.GetFirstConstructorWithoutGenericParameter(typeof(Func<>));
+        if (!enumerable || selected == null)
+            return selected;
+
+        bool dictionary = plan.ImplementsInterface(typeof(IDictionary)) ?? cachedType.IsDictionary;
+        var dictionaryConstructor = dictionary ? plan.GetConstructorByGenericParameter(typeof(IDictionary<,>)) : null;
+        var enumerableConstructor = plan.GetConstructorByGenericParameter(typeof(IEnumerable<>));
+        if ((dictionaryConstructor != null && !ReferenceEquals(dictionaryConstructor, selected)) ||
+            (enumerableConstructor != null && !ReferenceEquals(enumerableConstructor, selected)))
+            return null;
+        return selected;
     }
 
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
@@ -594,33 +523,60 @@ public class AutoFakerBinder : IAutoFakerBinder
     [MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.AggressiveInlining)]
     internal List<AutoMember>? GetMembersToPopulate(CachedType cachedType, CacheService cacheService, AutoFakerConfig autoFakerConfig)
     {
-        bool rootClass = cachedType.Type?.BaseType == typeof(object);
-        bool includeInherited = !rootClass && GetEffectiveIncludeInheritedProperties(cachedType, autoFakerConfig);
         int typeKey = cachedType.CacheKey!.Value;
-
-        if (_autoMembersCache.TryGetValue((typeKey, includeInherited), out List<AutoMember>? cachedMembers))
+        bool requestedInherited = autoFakerConfig.IncludeInheritedProperties;
+        var cacheKey = (typeKey, requestedInherited);
+        if (_autoMembersCache.TryGetValue(cacheKey, out List<AutoMember>? cachedMembers))
             return cachedMembers;
 
-        if (rootClass && cacheService.UsesDefaultOptions && cachedType.Type is { } type &&
-            GeneratedReflection.GetPlan(type) is { HasCompleteInstanceAccessors: true } plan)
+        var plan = cacheService.UsesDefaultOptions && cachedType.Type != null ? GeneratedReflection.GetPlan(cachedType.Type) : null;
+        bool rootClass = (plan != null ? plan.BaseType : cachedType.Type?.BaseType) == typeof(object);
+        if (rootClass && _autoMembersCache.TryGetValue((typeKey, !requestedInherited), out cachedMembers))
+            return cachedMembers;
+        bool includeInherited = !rootClass && GetEffectiveIncludeInheritedProperties(cachedType, autoFakerConfig, plan);
+        if (rootClass && plan is { HasCompleteInstanceAccessors: true })
         {
             var generatedMembers = new List<AutoMember>(plan.Members.Count);
             AddGeneratedMembers(MemberTypes.Property);
             AddGeneratedMembers(MemberTypes.Field);
-            _autoMembersCache.TryAdd((typeKey, includeInherited), generatedMembers);
+            _autoMembersCache.TryAdd(cacheKey, generatedMembers);
             return generatedMembers;
 
             void AddGeneratedMembers(MemberTypes kind)
             {
                 foreach (var member in plan.Members)
                 {
-                    if (member.Kind != kind || member.IsStatic || typeof(Delegate).IsAssignableFrom(member.ValueType) ||
+                    if (member.Kind != kind || member.IsStatic || (member.ValueTypeTraits & GeneratedTypeTraits.Delegate) != 0 ||
                         (kind == MemberTypes.Property && member.Name == "EqualityContract"))
                         continue;
                     generatedMembers.Add(new AutoMember(member, cachedType, cacheService, autoFakerConfig));
                 }
             }
         }
+        if (!rootClass && plan is { HasCompleteInstanceAccessors: true } && (plan.Traits & GeneratedTypeTraits.Class) != 0 && (!includeInherited || plan.HasCompleteInstanceHierarchy))
+        {
+            var flags = BindingFlags.Instance | BindingFlags.Public;
+            if (!includeInherited)
+                flags |= BindingFlags.DeclaredOnly;
+            if (plan.TryGetProperties(flags, out var properties) && plan.TryGetFields(flags, out var fields) &&
+                properties.Count + fields.Count > 0)
+            {
+                var selected = new List<AutoMember>(properties.Count + fields.Count);
+                var names = includeInherited ? new HashSet<string>(StringComparer.Ordinal) : null;
+                foreach (var property in properties)
+                {
+                    if (property.Member is { } member && member.Name != "EqualityContract" &&
+                        (member.ValueTypeTraits & GeneratedTypeTraits.Delegate) == 0 && (names == null || names.Add(member.Name)))
+                        selected.Add(new AutoMember(member, cachedType, cacheService, autoFakerConfig));
+                }
+                foreach (var field in fields)
+                    if ((field.ValueTypeTraits & GeneratedTypeTraits.Delegate) == 0 && !field.Name.EndsWith(_backingSuffix, StringComparison.Ordinal))
+                        selected.Add(new AutoMember(field, cachedType, cacheService, autoFakerConfig));
+                _autoMembersCache.TryAdd(cacheKey, selected);
+                return selected;
+            }
+        }
+
         List<CachedProperty>? inheritedProperties = includeInherited
             ? CollectInheritedProperties(cachedType, cacheService)
             : CollectDeclaredPropertiesOnly(cachedType);
@@ -691,15 +647,24 @@ public class AutoFakerBinder : IAutoFakerBinder
         ArrayPool<AutoMember>.Shared.Return(buffer, clearArray: false);
 
         // Cache result (even if empty list)
-        _autoMembersCache.TryAdd((typeKey, includeInherited), result);
+        _autoMembersCache.TryAdd(cacheKey, result);
 
         return result;
     }
 
-    private static bool GetEffectiveIncludeInheritedProperties(CachedType cachedType, AutoFakerConfig config)
+    private static bool GetEffectiveIncludeInheritedProperties(CachedType cachedType, AutoFakerConfig config, GeneratedTypePlan? plan)
     {
         if (cachedType.Type == null)
             return config.IncludeInheritedProperties;
+
+        if (plan is { HasCompleteInstanceHierarchy: true })
+        {
+            foreach (var attribute in plan.InheritedAttributes)
+                if (attribute.AttributeType == typeof(AutoFakerIncludeInheritedPropertiesAttribute) &&
+                    attribute.ConstructorArguments.Count == 1 && attribute.ConstructorArguments[0] is bool include)
+                    return include;
+            return config.IncludeInheritedProperties;
+        }
 
         AutoFakerIncludeInheritedPropertiesAttribute? attr =
             cachedType.GetCachedCustomAttribute<AutoFakerIncludeInheritedPropertiesAttribute>(inherit: true);
@@ -790,13 +755,13 @@ public class AutoFakerBinder : IAutoFakerBinder
 
         object? instance = member.Getter(parent);
 
-        if (instance is IDictionary { IsReadOnly: true })
+        if (instance == null || instance is IDictionary { IsReadOnly: true } || member.PopulateCollection?.Invoke(instance, dictionary) == true)
             return;
 
         CachedType[] argTypes = member.CachedType.GetAddMethodArgumentTypes();
         CachedMethod? addMethod = GetAddMethod(member.CachedType, argTypes);
 
-        if (instance == null || addMethod == null)
+        if (addMethod == null)
             return;
 
         foreach (object? key in dictionary.Keys)
@@ -821,9 +786,13 @@ public class AutoFakerBinder : IAutoFakerBinder
             case Array destArray:
             {
                 int itemsToCopy = Math.Min(destArray.Length, collection.Count);
+                if (value is Array source && source.GetType() == destArray.GetType() && source.GetType().IsSZArray)
+                {
+                    Array.Copy(source, destArray, itemsToCopy);
+                    return;
+                }
+
                 var i = 0;
-
-
                 foreach (object? item in collection)
                 {
                     if (i >= itemsToCopy)
@@ -838,6 +807,9 @@ public class AutoFakerBinder : IAutoFakerBinder
             case IList { IsReadOnly: true }:
                 return;
         }
+
+        if (member.PopulateCollection?.Invoke(instance, collection) == true)
+            return;
 
         CachedType[] argTypes = member.CachedType.GetAddMethodArgumentTypes();
         CachedMethod? addMethod = GetAddMethod(member.CachedType, argTypes);
