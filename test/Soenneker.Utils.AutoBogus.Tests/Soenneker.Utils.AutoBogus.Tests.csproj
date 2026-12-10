@@ -22,7 +22,7 @@
         <PackageReference Include="Intellenum" Version="2.0.1" />
         <PackageReference Include="Microsoft.OData.Client" Version="9.1.0" />
         <PackageReference Include="Soenneker.Tests.Attributes.Local" Version="11.0.212" />
-        <PackageReference Include="Soenneker.Tests.Benchmark" Version="11.0.280" />
+        <PackageReference Include="Soenneker.Tests.Benchmark" Version="11.0.281" />
         <PackageReference Include="TUnit" Version="1.90.6" />
     </ItemGroup>
 
