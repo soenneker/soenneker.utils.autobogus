@@ -108,17 +108,10 @@ internal abstract class BaseDataTableGenerator : IAutoFakerGenerator
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Runtime reflection can require generic instantiations unavailable with Native AOT. Use statically registered types and delegates instead.")]
     public static void PopulateRows(DataTable table, AutoFakerContext context)
     {
-        var rowCountIsSpecified = false;
+        int rowCount = context.Config.DataTableRowCount;
+        bool rowCountIsSpecified = rowCount >= 0;
 
-        int rowCount = -1;
-
-        if (context.Config.DataTableRowCount != null)
-        {
-            rowCountIsSpecified = true;
-            rowCount = context.Config.DataTableRowCount;
-        }
-
-        if (rowCount < 0)
+        if (!rowCountIsSpecified)
             rowCount = context.Faker.Random.Number(1, 20);
 
         var constrainedColumns = new Dictionary<DataColumn, ConstrainedColumnInfo>();

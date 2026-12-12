@@ -184,6 +184,23 @@ partial class AutoGeneratorsFixture
         : AutoGeneratorsFixture
     {
         [Test]
+        public void Automatic_row_count_respects_unique_parent_capacity()
+        {
+            using var data = new DataSet();
+            DataTable parent = data.Tables.Add("Parent");
+            DataTable child = data.Tables.Add("Child");
+            DataColumn id = parent.Columns.Add("Id", typeof(int));
+            DataColumn link = child.Columns.Add("ParentId", typeof(int));
+            link.Unique = true;
+            data.Relations.Add("Link", id, link);
+
+            BaseDataTableGenerator.PopulateRows(child, CreateContext(typeof(DataTable), dataTableRowCountFunctor: -1));
+            child.Rows.Count.Should().Be(0);
+            Action populate = () => BaseDataTableGenerator.PopulateRows(child, CreateContext(typeof(DataTable), dataTableRowCountFunctor: 1));
+            populate.Should().Throw<ArgumentException>();
+        }
+
+        [Test]
         public void Registered_custom_column_values_use_the_current_faker_context()
         {
             var model = typeof(Dtos.Complex.CustomOrder);
