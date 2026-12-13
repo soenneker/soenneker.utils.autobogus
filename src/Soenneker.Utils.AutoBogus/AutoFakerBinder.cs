@@ -17,7 +17,6 @@ using Soenneker.Utils.AutoBogus.Utils;
 using System;
 using Soenneker.Gen.Reflection;
 using System.Reflection;
-using System.Buffers;
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -589,22 +588,10 @@ public class AutoFakerBinder : IAutoFakerBinder
         if (totalCapacity == 0)
             return null;
 
-        // Build into a pooled buffer, then bulk-copy into List<T> once.
-        AutoMember[] buffer = ArrayPool<AutoMember>.Shared.Rent(totalCapacity);
-        var w = 0;
-
-        // ----- Properties (declared on this type and inherited; derived shadows base by name) -----
-        if (propsLen != 0)
-        {
-            List<CachedProperty> props = inheritedProperties!;
-
-            for (var i = 0; i < props.Count; i++)
-            {
-                CachedProperty p = props[i];
-
-                buffer[w++] = new AutoMember(p, cachedType, cacheService, autoFakerConfig);
-            }
-        }
+        // Backing fields often outnumber writable fields. Retain only the slots
+        // needed by the cached list, without constructing members twice.
+        Span<int> selectedFields = fieldsLen <= 256 ? stackalloc int[fieldsLen] : new int[fieldsLen];
+        var fieldCount = 0;
 
         // ----- Fields -----
         if (fieldsLen != 0)
@@ -626,25 +613,27 @@ public class AutoFakerBinder : IAutoFakerBinder
                 if (name.Length >= _backingSuffix.Length && name.EndsWith(_backingSuffix, StringComparison.Ordinal))
                     continue;
 
-                buffer[w++] = new AutoMember(f, cachedType, cacheService, autoFakerConfig);
+                selectedFields[fieldCount++] = i;
             }
         }
 
-        // Materialize result list
-        List<AutoMember> result;
-        if (w == 0)
+        var result = new List<AutoMember>(propsLen + fieldCount);
+
+        // ----- Properties (declared on this type and inherited; derived shadows base by name) -----
+        if (propsLen != 0)
         {
-            result = [];
-        }
-        else
-        {
-            result = new List<AutoMember>(w);
-            result.AddRange(buffer.AsSpan(0, w)); // bulk add (no per-item Add overhead)
+            List<CachedProperty> props = inheritedProperties!;
+
+            for (var i = 0; i < props.Count; i++)
+            {
+                CachedProperty p = props[i];
+
+                result.Add(new AutoMember(p, cachedType, cacheService, autoFakerConfig));
+            }
         }
 
-        // Return buffer
-        Array.Clear(buffer, 0, w); // ensure references are cleared before returning to pool
-        ArrayPool<AutoMember>.Shared.Return(buffer, clearArray: false);
+        for (var i = 0; i < fieldCount; i++)
+            result.Add(new AutoMember(cachedFields![selectedFields[i]], cachedType, cacheService, autoFakerConfig));
 
         // Cache result (even if empty list)
         _autoMembersCache.TryAdd(cacheKey, result);
