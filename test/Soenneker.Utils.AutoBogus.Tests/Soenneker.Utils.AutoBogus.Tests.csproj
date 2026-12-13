@@ -21,8 +21,8 @@
         <PackageReference Include="AwesomeAssertions" Version="9.6.0" />
         <PackageReference Include="Intellenum" Version="2.0.1" />
         <PackageReference Include="Microsoft.OData.Client" Version="9.1.0" />
-        <PackageReference Include="Soenneker.Tests.Attributes.Local" Version="11.0.215" />
-        <PackageReference Include="Soenneker.Tests.Benchmark" Version="11.0.291" />
+        <PackageReference Include="Soenneker.Tests.Attributes.Local" Version="11.0.216" />
+        <PackageReference Include="Soenneker.Tests.Benchmark" Version="11.0.292" />
         <PackageReference Include="TUnit" Version="1.92.1" />
     </ItemGroup>
 
