@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+        <!-- Keep runtime async disabled because this library is used directly or indirectly by Blazor. -->
         <Nullable>enable</Nullable>
         <SoennekerReflectionGenerateMetadata>false</SoennekerReflectionGenerateMetadata>
         <SoennekerReflectionInterceptGenericTypes>true</SoennekerReflectionInterceptGenericTypes>
