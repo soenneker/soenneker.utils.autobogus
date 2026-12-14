@@ -3,12 +3,9 @@ using Soenneker.Utils.AutoBogus.Generators.Abstract;
 
 namespace Soenneker.Utils.AutoBogus.Generators.Types;
 
-/// <inheritdoc cref="IAutoFakerGenerator" />
-internal sealed class IntGenerator : IAutoFakerGenerator
+internal sealed class IntGenerator : IValueGenerator<int>
 {
-    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Automatic test data generation discovers arbitrary constructors and members at runtime.")]
-    [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Automatic test data generation constructs generic generators at runtime.")]
-    object IAutoFakerGenerator.Generate(AutoFakerContext context)
+    public int GenerateValue(AutoFakerContext context)
     {
         return context.Faker.Random.Int();
     }

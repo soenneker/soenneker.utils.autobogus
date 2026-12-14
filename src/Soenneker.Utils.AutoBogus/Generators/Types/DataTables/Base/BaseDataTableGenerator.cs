@@ -114,6 +114,23 @@ internal abstract class BaseDataTableGenerator : IAutoFakerGenerator
         if (!rowCountIsSpecified)
             rowCount = context.Faker.Random.Number(1, 20);
 
+        if (table.Constraints.Count == 0)
+        {
+            object[] values = [];
+            for (int row = 0; row < rowCount; row++)
+            {
+                if (values.Length != table.Columns.Count)
+                    values = new object[table.Columns.Count];
+
+                for (int i = 0; i < values.Length; i++)
+                    values[i] = GenerateColumnValue(table.Columns[i], context);
+
+                table.Rows.Add(values);
+            }
+
+            return;
+        }
+
         var constrainedColumns = new Dictionary<DataColumn, ConstrainedColumnInfo>();
         var constraintHasUniqueColumns = new HashSet<ForeignKeyConstraint>();
         var referencedRowByConstraint = new Dictionary<ForeignKeyConstraint, DataRow>();
@@ -146,6 +163,7 @@ internal abstract class BaseDataTableGenerator : IAutoFakerGenerator
 
             var containsUniqueColumns = false;
             DataColumn[] fkColumns = foreignKey.Columns;
+            DataColumn[] relatedColumns = foreignKey.RelatedColumns;
 
             for (var i = 0; i < fkColumns.Length; i++)
             {
@@ -156,10 +174,10 @@ internal abstract class BaseDataTableGenerator : IAutoFakerGenerator
                 }
             }
 
-            for (var i = 0; i < foreignKey.Columns.Length; i++)
+            for (var i = 0; i < fkColumns.Length; i++)
             {
-                DataColumn column = foreignKey.Columns[i];
-                DataColumn relatedColumn = foreignKey.RelatedColumns[i];
+                DataColumn column = fkColumns[i];
+                DataColumn relatedColumn = relatedColumns[i];
 
                 if (!constrainedColumns.TryAdd(column,
                         new ConstrainedColumnInfo
@@ -173,9 +191,9 @@ internal abstract class BaseDataTableGenerator : IAutoFakerGenerator
             if (foreignKey.RelatedTable == table)
             {
                 var hasNonNullableSelfReference = false;
-                for (var i = 0; i < foreignKey.Columns.Length; i++)
+                for (var i = 0; i < fkColumns.Length; i++)
                 {
-                    if (!foreignKey.Columns[i].AllowDBNull)
+                    if (!fkColumns[i].AllowDBNull)
                     {
                         hasNonNullableSelfReference = true;
                         break;
@@ -211,6 +229,8 @@ internal abstract class BaseDataTableGenerator : IAutoFakerGenerator
             }
         }
 
+        // Rows.Add copies values into the table's column storage before returning.
+        object[] columnValues = [];
         while (rowCount > 0)
         {
             int rowIndex = table.Rows.Count;
@@ -225,14 +245,16 @@ internal abstract class BaseDataTableGenerator : IAutoFakerGenerator
                             : foreignKey.RelatedTable.Rows[context.Faker.Random.Number(0, foreignKey.RelatedTable.Rows.Count - 1)];
             }
 
-            var columnValues = new object[table.Columns.Count];
+            if (columnValues.Length != table.Columns.Count)
+                columnValues = new object[table.Columns.Count];
 
             for (var i = 0; i < table.Columns.Count; i++)
             {
-                if (constrainedColumns.TryGetValue(table.Columns[i], out ConstrainedColumnInfo? constraintInfo))
+                DataColumn column = table.Columns[i];
+                if (constrainedColumns.TryGetValue(column, out ConstrainedColumnInfo? constraintInfo))
                     columnValues[i] = referencedRowByConstraint[constraintInfo.Constraint]?[constraintInfo.RelatedColumn] ?? DBNull.Value;
                 else
-                    columnValues[i] = GenerateColumnValue(table.Columns[i], context);
+                    columnValues[i] = GenerateColumnValue(column, context);
             }
 
             table.Rows.Add(columnValues);

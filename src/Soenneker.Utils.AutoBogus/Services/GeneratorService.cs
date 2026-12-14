@@ -16,42 +16,39 @@ namespace Soenneker.Utils.AutoBogus.Services;
 /// </summary>
 internal sealed class GeneratorService
 {
-    // I believe this can be static because there aren't context/config adjustments
-    private static readonly Dictionary<Type, Lazy<IAutoFakerGenerator>> _cachedFundamentalGenerators = new()
+    private static readonly Dictionary<Type, IAutoFakerGenerator> _cachedFundamentalGenerators = new(28)
     {
-        {typeof(string), new Lazy<IAutoFakerGenerator>(() => new StringGenerator())},
-        {typeof(int), new Lazy<IAutoFakerGenerator>(() => new IntGenerator())},
-        {typeof(bool), new Lazy<IAutoFakerGenerator>(() => new BoolGenerator())},
-        {typeof(double), new Lazy<IAutoFakerGenerator>(() => new DoubleGenerator())},
-        {typeof(DateTime), new Lazy<IAutoFakerGenerator>(() => new DateTimeGenerator())},
-        {typeof(byte), new Lazy<IAutoFakerGenerator>(() => new ByteGenerator())},
-        {typeof(char), new Lazy<IAutoFakerGenerator>(() => new CharGenerator())},
-        {typeof(decimal), new Lazy<IAutoFakerGenerator>(() => new DecimalGenerator())},
-        {typeof(float), new Lazy<IAutoFakerGenerator>(() => new FloatGenerator())},
-        {typeof(long), new Lazy<IAutoFakerGenerator>(() => new LongGenerator())},
-        {typeof(Guid), new Lazy<IAutoFakerGenerator>(() => new GuidGenerator())},
-        {typeof(sbyte), new Lazy<IAutoFakerGenerator>(() => new SByteGenerator())},
-        {typeof(short), new Lazy<IAutoFakerGenerator>(() => new ShortGenerator())},
-        {typeof(uint), new Lazy<IAutoFakerGenerator>(() => new UIntGenerator())},
-        {typeof(ulong), new Lazy<IAutoFakerGenerator>(() => new ULongGenerator())},
-        {typeof(Uri), new Lazy<IAutoFakerGenerator>(() => new UriGenerator())},
-        {typeof(ushort), new Lazy<IAutoFakerGenerator>(() => new UShortGenerator())},
-        {typeof(Half), new Lazy<IAutoFakerGenerator>(() => new HalfGenerator())},
-        {typeof(BigInteger), new Lazy<IAutoFakerGenerator>(() => new BigIntegerGenerator())},
-        {typeof(DateTimeOffset), new Lazy<IAutoFakerGenerator>(() => new DateTimeOffsetGenerator())},
-        {typeof(DateOnly), new Lazy<IAutoFakerGenerator>(() => new DateOnlyGenerator())},
-        {typeof(TimeOnly), new Lazy<IAutoFakerGenerator>(() => new TimeOnlyGenerator())},
-        {typeof(TimeSpan), new Lazy<IAutoFakerGenerator>(() => new TimeSpanGenerator())},
-        {typeof(IPAddress), new Lazy<IAutoFakerGenerator>(() => new IpAddressGenerator())},
-        {typeof(MemoryStream), new Lazy<IAutoFakerGenerator>(() => new MemoryStreamGenerator())},
-        {typeof(Exception), new Lazy<IAutoFakerGenerator>(() => new ExceptionGenerator())},
-        {typeof(WeakReference), new Lazy<IAutoFakerGenerator>(() => new WeakReferenceGenerator())},
-        {typeof(Stream), new Lazy<IAutoFakerGenerator>(() => new StreamGenerator())}
+        {typeof(string), new StringGenerator()},
+        {typeof(int), new IntGenerator()},
+        {typeof(bool), new BoolGenerator()},
+        {typeof(double), new DoubleGenerator()},
+        {typeof(DateTime), new DateTimeGenerator()},
+        {typeof(byte), new ByteGenerator()},
+        {typeof(char), new CharGenerator()},
+        {typeof(decimal), new DecimalGenerator()},
+        {typeof(float), new FloatGenerator()},
+        {typeof(long), new LongGenerator()},
+        {typeof(Guid), new GuidGenerator()},
+        {typeof(sbyte), new SByteGenerator()},
+        {typeof(short), new ShortGenerator()},
+        {typeof(uint), new UIntGenerator()},
+        {typeof(ulong), new ULongGenerator()},
+        {typeof(Uri), new UriGenerator()},
+        {typeof(ushort), new UShortGenerator()},
+        {typeof(Half), new HalfGenerator()},
+        {typeof(BigInteger), new BigIntegerGenerator()},
+        {typeof(DateTimeOffset), new DateTimeOffsetGenerator()},
+        {typeof(DateOnly), new DateOnlyGenerator()},
+        {typeof(TimeOnly), new TimeOnlyGenerator()},
+        {typeof(TimeSpan), new TimeSpanGenerator()},
+        {typeof(IPAddress), new IpAddressGenerator()},
+        {typeof(MemoryStream), new MemoryStreamGenerator()},
+        {typeof(Exception), new ExceptionGenerator()},
+        {typeof(WeakReference), new WeakReferenceGenerator()},
+        {typeof(Stream), new StreamGenerator()}
     };
 
-
-
-    private readonly ConcurrentDictionary<int, IAutoFakerGenerator> _cachedGenerators = [];
+    private readonly ConcurrentDictionary<Type, IAutoFakerGenerator> _cachedGenerators = new();
 
     private static readonly Lazy<IAutoFakerGenerator> _intellenumGenerator =
         new(() => new IntellenumGenerator());
@@ -61,19 +58,6 @@ internal sealed class GeneratorService
 
     private static readonly Lazy<IAutoFakerGenerator> _enumValuesGenerator =
         new(() => new EnumValuesGenerator());
-
-    private static readonly Lazy<Dictionary<int, Lazy<IAutoFakerGenerator>>> _cachedFundamentalGeneratorsByInt = new(() =>
-        {
-            var hashCodesMap = new Dictionary<int, Lazy<IAutoFakerGenerator>>(_cachedFundamentalGenerators.Count);
-
-            foreach (KeyValuePair<Type, Lazy<IAutoFakerGenerator>> kvp in _cachedFundamentalGenerators)
-            {
-                int keyHashCode = kvp.Key.GetHashCode();
-                hashCodesMap[keyHashCode] = kvp.Value;
-            }
-
-            return hashCodesMap;
-        });
 
     /// <summary>
     /// Gets a built-in generator for fundamental types (primitives, strings, dates, etc.) if one exists.
@@ -86,7 +70,7 @@ internal sealed class GeneratorService
     /// </remarks>
     public IAutoFakerGenerator? GetFundamentalGenerator(CachedType cachedType)
     {
-        return _cachedFundamentalGeneratorsByInt.Value.GetValueOrDefault(cachedType.CacheKey!.Value)?.Value;
+        return _cachedFundamentalGenerators.GetValueOrDefault(cachedType.Type!);
     }
 
     /// <summary>
@@ -100,7 +84,7 @@ internal sealed class GeneratorService
     /// </remarks>
     public IAutoFakerGenerator? GetGenerator(CachedType cachedType)
     {
-        return _cachedGenerators.GetValueOrDefault(cachedType.CacheKey!.Value);
+        return _cachedGenerators.GetValueOrDefault(cachedType.Type!);
     }
 
     /// <summary>
@@ -115,7 +99,7 @@ internal sealed class GeneratorService
     /// </remarks>
     public void SetGenerator(CachedType cachedType, IAutoFakerGenerator generator)
     {
-        _cachedGenerators.TryAdd(cachedType.CacheKey!.Value, generator);
+        _cachedGenerators.TryAdd(cachedType.Type!, generator);
     }
 
     // Not really happy with this pattern...
@@ -143,7 +127,7 @@ internal sealed class GeneratorService
     {
         var supportedTypes = new List<Type>(_cachedFundamentalGenerators.Count);
 
-        foreach (KeyValuePair<Type, Lazy<IAutoFakerGenerator>> kvp in _cachedFundamentalGenerators)
+        foreach (KeyValuePair<Type, IAutoFakerGenerator> kvp in _cachedFundamentalGenerators)
         {
             // Abstract types
             if (kvp.Key == typeof(Stream))

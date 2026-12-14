@@ -5,13 +5,10 @@ namespace Soenneker.Utils.AutoBogus.Generators.Types;
 
 using System;
 
-/// <inheritdoc cref="IAutoFakerGenerator" />
 internal sealed class DateTimeGenerator
-    : IAutoFakerGenerator
+    : IValueGenerator<DateTime>
 {
-    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Automatic test data generation discovers arbitrary constructors and members at runtime.")]
-    [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Automatic test data generation constructs generic generators at runtime.")]
-    object IAutoFakerGenerator.Generate(AutoFakerContext context)
+    public DateTime GenerateValue(AutoFakerContext context)
     {
         DateTime dateTime = context.Faker.Date.Recent();
 

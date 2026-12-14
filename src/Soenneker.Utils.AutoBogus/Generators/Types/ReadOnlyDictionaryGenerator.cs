@@ -22,7 +22,7 @@ internal sealed class ReadOnlyDictionaryGenerator<TKey, TValue> : IAutoFakerGene
         // Create an instance of a dictionary (public and non-public)
         IDictionary<TKey, TValue> items;
 
-        if (context.CachedType.IsInterface || context.CachedType.Type.Name == "Dictionary`2")
+        if (context.CachedType.IsInterface || generateType == typeof(Dictionary<TKey, TValue>) || generateType == typeof(ReadOnlyDictionary<TKey, TValue>))
         {
             items = new Dictionary<TKey, TValue>();
         }
@@ -45,6 +45,8 @@ internal sealed class ReadOnlyDictionaryGenerator<TKey, TValue> : IAutoFakerGene
         List<TKey> keys = context.GenerateUniqueMany<TKey>();
 
         int length = keys.Count;
+        if (items is Dictionary<TKey, TValue> dictionary)
+            dictionary.EnsureCapacity(length);
 
         for (var i = 0; i < length; i++)
         {

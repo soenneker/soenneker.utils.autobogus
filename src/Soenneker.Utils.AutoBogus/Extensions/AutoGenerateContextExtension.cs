@@ -31,6 +31,9 @@ public static class AutoGenerateContextExtension
 
         // Get the type generator and return a value
         IAutoFakerGenerator generator = AutoFakerGeneratorFactory.GetGenerator(context);
+        if (generator is IValueGenerator<TType> typed)
+            return typed.GenerateValue(context);
+
         object? generatedInstance = generator.Generate(context);
 
         if (generatedInstance == null)
@@ -105,15 +108,15 @@ public static class AutoGenerateContextExtension
         if (count <= 0)
             return [];
 
-        Func<TType?> gen = generate ?? context.Generate<TType>;
-
+        // Built-in value generators leave the context unchanged. Resolve them once per batch.
+        IValueGenerator<TType>? typed = generate is null ? GetCachedValueGenerator<TType>(context) : null;
         if (!unique)
         {
             var result = new List<TType>(count);
 
             for (var i = 0; i < count; i++)
             {
-                TType? item = gen();
+                TType? item = typed is not null ? typed.GenerateValue(context) : generate is null ? context.Generate<TType>() : generate();
                 if (item is not null)
                     result.Add(item);
             }
@@ -123,13 +126,12 @@ public static class AutoGenerateContextExtension
 
         int totalAttempts = count + Math.Max(0, maxAttempts - 1);
 
-        HashSet<TType> set = comparer is null ? [] : new HashSet<TType>(comparer);
-        set.EnsureCapacity(count);
+        var set = new HashSet<TType>(count, comparer);
 
         var attempts = 0;
         while (set.Count < count && attempts < totalAttempts)
         {
-            TType? item = gen();
+            TType? item = typed is not null ? typed.GenerateValue(context) : generate is null ? context.Generate<TType>() : generate();
             if (item is not null)
                 _ = set.Add(item);
 
@@ -146,7 +148,15 @@ public static class AutoGenerateContextExtension
         if (count <= 0)
             return [];
 
-        Func<TType?> gen = generate ?? context.Generate<TType>;
+        IValueGenerator<TType>? typed = generate is null ? GetCachedValueGenerator<TType>(context) : null;
+        // Non-nullable values always fill the entire array, including default values.
+        if (default(TType) is not null)
+        {
+            TType[] values = GC.AllocateUninitializedArray<TType>(count);
+            for (int i = 0; i < count; i++)
+                values[i] = (typed is not null ? typed.GenerateValue(context) : generate is null ? context.Generate<TType>() : generate())!;
+            return values;
+        }
 
         TType[] rented = ArrayPool<TType>.Shared.Rent(count);
         var written = 0;
@@ -155,7 +165,7 @@ public static class AutoGenerateContextExtension
         {
             for (var i = 0; i < count; i++)
             {
-                TType? item = gen();
+                TType? item = typed is not null ? typed.GenerateValue(context) : generate is null ? context.Generate<TType>() : generate();
                 if (item is not null)
                     rented[written++] = item;
             }
@@ -176,5 +186,18 @@ public static class AutoGenerateContextExtension
 
             ArrayPool<TType>.Shared.Return(rented);
         }
+    }
+
+    private static IValueGenerator<TType>? GetCachedValueGenerator<TType>(AutoFakerContext context)
+    {
+        if (default(TType) is null)
+            return null;
+
+        CachedType cachedType = context.CacheService.Cache.GetCachedType(typeof(TType));
+        if (context.Binder.GeneratorService.GetGenerator(cachedType) is not IValueGenerator<TType> typed)
+            return null;
+
+        context.Setup(cachedType);
+        return typed;
     }
 }

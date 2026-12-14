@@ -15,28 +15,19 @@ internal sealed class ExpandoObjectGenerator : IAutoFakerGenerator
     {
         object instance = context.Instance;
 
-        // Need to copy the target dictionary to avoid mutations during population
-        var target = instance as IDictionary<string, object>;
-        var source = new Dictionary<string, object>(target);
-
-        List<KeyValuePair<string, object>> properties = [];
-
-        foreach (KeyValuePair<string, object> pair in source)
+        // Snapshot before replacing values, which invalidates the original enumerator.
+        var target = (IDictionary<string, object>)instance;
+        var properties = new List<KeyValuePair<string, object>>(target.Count);
+        foreach (KeyValuePair<string, object> pair in target)
         {
             if (pair.Value != null)
-            {
                 properties.Add(pair);
-            }
         }
 
         foreach (KeyValuePair<string, object> property in properties)
         {
-            // Configure the context
-            Type type = property.Value.GetType();
-
-            context.Setup(context.CachedType, context.CacheService.Cache.GetCachedType(type), property.Key);
-
-            CachedType cachedType = context.CacheService.Cache.GetCachedType(type);
+            CachedType cachedType = context.CacheService.Cache.GetCachedType(property.Value.GetType());
+            context.Setup(context.CachedType, cachedType, property.Key);
 
             if (cachedType.IsExpandoObject)
             {

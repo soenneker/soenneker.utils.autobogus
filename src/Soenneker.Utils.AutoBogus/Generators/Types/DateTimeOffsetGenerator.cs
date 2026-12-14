@@ -4,12 +4,9 @@ using Soenneker.Utils.AutoBogus.Generators.Abstract;
 
 namespace Soenneker.Utils.AutoBogus.Generators.Types;
 
-/// <inheritdoc cref="IAutoFakerGenerator" />
-internal sealed class DateTimeOffsetGenerator : IAutoFakerGenerator
+internal sealed class DateTimeOffsetGenerator : IValueGenerator<DateTimeOffset>
 {
-    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Automatic test data generation discovers arbitrary constructors and members at runtime.")]
-    [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Automatic test data generation constructs generic generators at runtime.")]
-    object IAutoFakerGenerator.Generate(AutoFakerContext context)
+    public DateTimeOffset GenerateValue(AutoFakerContext context)
     {
         DateTimeOffset result = context.Faker.Date.RecentOffset();
 

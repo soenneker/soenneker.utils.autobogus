@@ -13,8 +13,7 @@ internal sealed class CollectionPopulationVisitor : IGeneratedTypeVisitor<Func<o
     {
         if (source.GetType() != typeof(List<T>)) return false;
         var destination = (List<T>)instance;
-        foreach (T item in (List<T>)source)
-            destination.Add(item);
+        destination.AddRange((List<T>)source);
         return true;
     };
 
@@ -25,8 +24,9 @@ internal sealed class CollectionPopulationVisitor : IGeneratedTypeVisitor<Func<o
         if (source.GetType() != typeof(Dictionary<TKey, TValue>)) return false;
         var dictionary = (Dictionary<TKey, TValue>)source;
         var destination = (Dictionary<TKey, TValue>)instance;
-        foreach (TKey key in dictionary.Keys)
-            destination.Add(key, dictionary[key]);
+        destination.EnsureCapacity(checked(destination.Count + dictionary.Count));
+        foreach (KeyValuePair<TKey, TValue> pair in dictionary)
+            destination.Add(pair.Key, pair.Value);
         return true;
     };
 #pragma warning restore CS8714

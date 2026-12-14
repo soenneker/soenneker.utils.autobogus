@@ -26,12 +26,7 @@ internal sealed class ListGenerator<TType> : IAutoFakerGenerator
             return context.GenerateMany<TType>();
         }
 
-        List<TType> items = context.GenerateMany<TType>();
-
-        foreach (TType item in items)
-        {
-            list.Add(item);
-        }
+        list.AddRange(context.GenerateMany<TType>());
 
         return list;
     }

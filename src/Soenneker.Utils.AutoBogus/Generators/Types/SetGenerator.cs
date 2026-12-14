@@ -17,7 +17,15 @@ internal sealed class SetGenerator<TType> : IAutoFakerGenerator
 
         if (context.CachedType.IsInterface || context.CachedType.Type == typeof(HashSet<TType>))
         {
-            set = new HashSet<TType>();
+            int count = context.Config.RecursiveDepth == 0 && context.TypesStack.Count > 0 ? 0 : Math.Max(0, context.Config.RepeatCount);
+            var result = new HashSet<TType>(count);
+            for (int i = 0; i < count; i++)
+            {
+                TType? item = context.Generate<TType>();
+                if (item is not null)
+                    result.Add(item);
+            }
+            return result;
         }
         else
         {
