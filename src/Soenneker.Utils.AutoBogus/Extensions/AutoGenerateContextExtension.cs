@@ -109,7 +109,7 @@ public static class AutoGenerateContextExtension
             return [];
 
         // Built-in value generators leave the context unchanged. Resolve them once per batch.
-        IValueGenerator<TType>? typed = generate is null ? GetCachedValueGenerator<TType>(context) : null;
+        IValueGenerator<TType>? typed = generate is null ? ResolveValueGenerator<TType>(context) : null;
         if (!unique)
         {
             var result = new List<TType>(count);
@@ -148,7 +148,7 @@ public static class AutoGenerateContextExtension
         if (count <= 0)
             return [];
 
-        IValueGenerator<TType>? typed = generate is null ? GetCachedValueGenerator<TType>(context) : null;
+        IValueGenerator<TType>? typed = generate is null ? ResolveValueGenerator<TType>(context) : null;
         // Non-nullable values always fill the entire array, including default values.
         if (default(TType) is not null)
         {
@@ -188,16 +188,15 @@ public static class AutoGenerateContextExtension
         }
     }
 
-    private static IValueGenerator<TType>? GetCachedValueGenerator<TType>(AutoFakerContext context)
+    [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Runtime reflection can require generic instantiations unavailable with Native AOT. Use statically registered types and delegates instead.")]
+    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
+    private static IValueGenerator<TType>? ResolveValueGenerator<TType>(AutoFakerContext context)
     {
         if (default(TType) is null)
             return null;
 
         CachedType cachedType = context.CacheService.Cache.GetCachedType(typeof(TType));
-        if (context.Binder.GeneratorService.GetGenerator(cachedType) is not IValueGenerator<TType> typed)
-            return null;
-
         context.Setup(cachedType);
-        return typed;
+        return AutoFakerGeneratorFactory.GetGenerator(context) as IValueGenerator<TType>;
     }
 }
