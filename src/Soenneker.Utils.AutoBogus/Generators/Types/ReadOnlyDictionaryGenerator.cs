@@ -8,21 +8,21 @@ using Soenneker.Utils.AutoBogus.Generators.Abstract;
 namespace Soenneker.Utils.AutoBogus.Generators.Types;
 
 /// <inheritdoc cref="IAutoFakerGenerator" />
-internal sealed class ReadOnlyDictionaryGenerator<TKey, TValue> : IAutoFakerGenerator
+internal sealed class ReadOnlyDictionaryGenerator<TKey, TValue> : IAutoFakerGenerator where TKey : notnull
 {
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Automatic test data generation discovers arbitrary constructors and members at runtime.")]
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Automatic test data generation constructs generic generators at runtime.")]
     object IAutoFakerGenerator.Generate(AutoFakerContext context)
     {
-        Type generateType = context.CachedType.Type!;
+        Type generateType = context.CurrentType.Type!;
 
-        if (context.CachedType.IsInterface)
+        if (context.CurrentType.IsInterface)
             generateType = typeof(Dictionary<TKey, TValue>);
 
         // Create an instance of a dictionary (public and non-public)
         IDictionary<TKey, TValue> items;
 
-        if (context.CachedType.IsInterface || generateType == typeof(Dictionary<TKey, TValue>) || generateType == typeof(ReadOnlyDictionary<TKey, TValue>))
+        if (context.CurrentType.IsInterface || generateType == typeof(Dictionary<TKey, TValue>) || generateType == typeof(ReadOnlyDictionary<TKey, TValue>))
         {
             items = new Dictionary<TKey, TValue>();
         }
@@ -30,7 +30,7 @@ internal sealed class ReadOnlyDictionaryGenerator<TKey, TValue> : IAutoFakerGene
         {
             try
             {
-                items = (IDictionary<TKey, TValue>) context.CachedType.CreateInstance();
+                items = (IDictionary<TKey, TValue>?) context.CurrentType.CreateInstance() ?? throw new System.InvalidOperationException("Could not construct the requested type.");
 
                 if (items == null)
                     items = new Dictionary<TKey, TValue>();
@@ -77,8 +77,8 @@ internal sealed class ReadOnlyDictionaryGenerator<TKey, TValue> : IAutoFakerGene
         // Prefer IDictionary<TKey,TValue> ctor; fall back to reflection if needed.
         var ctor = cachedGenType.GetCachedConstructor(typeof(IDictionary<TKey, TValue>));
         if (ctor != null)
-            return ctor.Invoke(items);
+            return ctor.Invoke(items) ?? throw new System.InvalidOperationException("Dictionary construction failed.");
 
-        return Activator.CreateInstance(generateType, items);
+        return Activator.CreateInstance(generateType, items) ?? throw new System.InvalidOperationException("Could not construct the requested type.");
     }
 }

@@ -13,7 +13,7 @@ public sealed class OrderItem
 
     public Product Product { get; }
     public Quantity Quantity { get; set; }  
-    public IDictionary<int, decimal> Discounts { get; set; }
+    public IDictionary<int, decimal> Discounts { get; set; } = default!;
     public TimeOnly MostEffectiveAt { get; set; }
     public DateOnly MostEffectiveOn { get; set; }
 }

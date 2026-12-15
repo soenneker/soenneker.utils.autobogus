@@ -145,14 +145,14 @@ internal sealed class AutoMember
 
     private void SetShouldSkip(AutoFakerConfig config)
     {
-        if (config.SkipTypes != null && config.SkipTypes.Contains(CachedType.Type))
+        if (config.SkipTypes != null && CachedType.Type is { } type && config.SkipTypes.Contains(type))
         {
             ShouldSkip = true;
             return;
         }
 
         // Skip if the path is found
-        if (config.SkipPaths != null && config.SkipPaths.Contains($"{ParentType.Type.FullName}.{Name}"))
+        if (config.SkipPaths != null && config.SkipPaths.Contains($"{ParentType.Type?.FullName}.{Name}"))
         {
             ShouldSkip = true;
         }

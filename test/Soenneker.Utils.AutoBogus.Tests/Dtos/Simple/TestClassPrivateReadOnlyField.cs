@@ -2,7 +2,7 @@
 
 public class TestClassPrivateReadOnlyField
 {
-    private readonly string _key;
+    private readonly string _key = string.Empty;
 
     public TestClassPrivateReadOnlyField()
     {

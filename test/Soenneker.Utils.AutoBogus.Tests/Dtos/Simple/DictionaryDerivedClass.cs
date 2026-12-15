@@ -68,6 +68,6 @@ public class DictionaryDerivedClass : IDictionary<string, string>
         set => throw new System.NotImplementedException();
     }
 
-    public ICollection<string> Keys { get; }
-    public ICollection<string> Values { get; }
+    public ICollection<string> Keys { get; } = default!;
+    public ICollection<string> Values { get; } = default!;
 }

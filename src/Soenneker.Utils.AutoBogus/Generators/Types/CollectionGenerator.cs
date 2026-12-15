@@ -16,7 +16,7 @@ internal sealed class CollectionGenerator<TType> : IAutoFakerGenerator
     {
         Collection<TType> collection;
 
-        if (context.CachedType.IsInterface || (context.CacheService.UsesDefaultOptions && context.CachedType.Type == typeof(Collection<TType>)))
+        if (context.CurrentType.IsInterface || (context.CacheService.UsesDefaultOptions && context.CurrentType.Type == typeof(Collection<TType>)))
         {
             return new Collection<TType>(context.GenerateMany<TType>());
         }
@@ -24,7 +24,7 @@ internal sealed class CollectionGenerator<TType> : IAutoFakerGenerator
         {
             try
             {
-                collection = context.CachedType.CreateInstance<Collection<TType>>();
+                collection = context.CurrentType.CreateInstance<Collection<TType>>() ?? throw new System.InvalidOperationException("Could not construct the requested type.");
             }
             catch (Exception)
             {

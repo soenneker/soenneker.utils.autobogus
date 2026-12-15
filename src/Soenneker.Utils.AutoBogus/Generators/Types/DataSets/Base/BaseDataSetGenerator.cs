@@ -9,7 +9,7 @@ namespace Soenneker.Utils.AutoBogus.Generators.Types.DataSets.Base;
 internal abstract class BaseDataSetGenerator : IAutoFakerGenerator
 {
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
-    public static bool TryCreateGenerator(AutoFakerContext? context, CachedType dataSetType, out BaseDataSetGenerator? generator)
+    public static bool TryCreateGenerator(AutoFakerContext context, CachedType dataSetType, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out BaseDataSetGenerator? generator)
     {
         generator = null;
         
@@ -17,7 +17,7 @@ internal abstract class BaseDataSetGenerator : IAutoFakerGenerator
 
         if (dataSetType.Type == cachedDataSetType.Type)
             generator = new UntypedDataSetGenerator();
-        else if (cachedDataSetType.IsAssignableFrom(dataSetType.Type))
+        else if (dataSetType.Type is { } type && cachedDataSetType.IsAssignableFrom(type))
             generator = new TypedDataSetGenerator(dataSetType);
 
         return generator != null;

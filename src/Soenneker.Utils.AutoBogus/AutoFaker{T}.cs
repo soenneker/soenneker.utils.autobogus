@@ -52,6 +52,7 @@ public class AutoFaker<[global::Soenneker.Gen.Reflection.GenerateMemberAccessors
         CreateActions[currentRuleSet] = null;
     }
 
+    [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(Binder), nameof(_cacheService))]
     public void Initialize()
     {
         _cacheService ??= new CacheService(Config.ReflectionCacheOptions);
@@ -92,7 +93,7 @@ public class AutoFaker<[global::Soenneker.Gen.Reflection.GenerateMemberAccessors
 
     private AutoFakerContext CreateContext(string? ruleSets)
     {
-        return new AutoFakerContext(Config, Binder, FakerHub, _cacheService)
+        return new AutoFakerContext(Config, Binder ?? throw new InvalidOperationException("Initialize the faker first."), FakerHub, _cacheService ?? throw new InvalidOperationException("Initialize the faker first."))
         {
             RuleSets = ParseRuleSets(ruleSets)
         };
@@ -239,7 +240,7 @@ public class AutoFaker<[global::Soenneker.Gen.Reflection.GenerateMemberAccessors
             else
                 cachedType = runtimeCachedType;
 
-            List<AutoMember>? autoMembers = context.Binder.GetMembersToPopulate(cachedType, _cacheService, Config);
+            List<AutoMember>? autoMembers = context.Binder.GetMembersToPopulate(cachedType, context.CacheService, Config);
 
             if (autoMembers != null)
             {

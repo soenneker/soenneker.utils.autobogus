@@ -7,8 +7,8 @@ public class OverridesFixture
     private sealed class Obj
     {
         public int Id { get; set; }
-        public string Name { get; set; }
-        public Exception Exception { get; set; }
+        public string Name { get; set; } = default!;
+        public Exception Exception { get; set; } = default!;
     }
 
     //[Test]

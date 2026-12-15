@@ -5,11 +5,11 @@ namespace Soenneker.Utils.AutoBogus.Tests.Dtos.Complex;
 
 public class Video
 {
-    public List<System.IO.MemoryStream> MemoryStreamsList { get; set; }
+    public List<System.IO.MemoryStream> MemoryStreamsList { get; set; } = default!;
 
-    public Stream[] StreamsArray { get; set; }
+    public Stream[] StreamsArray { get; set; } = default!;
 
     internal string? Name { get; set; }
 
-    internal string? Id;
+    internal string? Id = null;
 }

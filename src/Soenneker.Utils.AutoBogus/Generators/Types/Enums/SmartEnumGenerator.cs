@@ -39,13 +39,13 @@ internal sealed class SmartEnumGenerator : IAutoFakerGenerator
 
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Automatic test data generation discovers arbitrary constructors and members at runtime.")]
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Automatic test data generation constructs generic generators at runtime.")]
-    object IAutoFakerGenerator.Generate(AutoFakerContext context)
+    object? IAutoFakerGenerator.Generate(AutoFakerContext context)
     {
-        Type? declaringType = context.CachedType.Type;
+        Type? declaringType = context.CurrentType.Type;
         if (declaringType == null)
             return null!;
 
-        bool bound = ReferenceEquals(_boundType, context.CachedType);
+        bool bound = ReferenceEquals(_boundType, context.CurrentType);
         var plan = bound ? _boundPlan : GeneratedReflection.GetPlan(declaringType);
         if (plan?.TryFindGenericBaseByNamePrefix("SmartEnum`2", StringComparison.CurrentCulture, out var compiledBase) == true)
             declaringType = compiledBase;
@@ -100,7 +100,7 @@ internal sealed class SmartEnumGenerator : IAutoFakerGenerator
         }
 
         if (selectedValue == null) throw new NullReferenceException();
-        if (plan?.IsInstanceOfType(selectedValue) ?? context.CachedType.Type.IsInstanceOfType(selectedValue))
+        if (plan?.IsInstanceOfType(selectedValue) ?? context.GenerateType.IsInstanceOfType(selectedValue))
             return selectedValue;
 
         // Attempt to create an instance of the derived type
@@ -113,7 +113,7 @@ internal sealed class SmartEnumGenerator : IAutoFakerGenerator
             if (context.CacheService.UsesDefaultOptions && plan != null && (plan.Traits & GeneratedTypeTraits.ConstructedGenericType) == 0)
                 compiledConstructor = plan.GetConstructor(typeof(string), typeof(int)) ?? plan.NonPublic.GetConstructor(typeof(string), typeof(int));
             if (compiledConstructor == null)
-                cachedConstructor = context.CachedType.GetCachedConstructor(typeof(string), typeof(int));
+                cachedConstructor = context.CurrentType.GetCachedConstructor(typeof(string), typeof(int));
         }
         if (compiledConstructor == null && cachedConstructor == null)
             return null!;
@@ -126,7 +126,7 @@ internal sealed class SmartEnumGenerator : IAutoFakerGenerator
         if (nameProperty?.TryGetValue(selectedValue, out object? nameObj) == true && nameObj is string name &&
             valueProperty?.TryGetValue(selectedValue, out object? valueObj) == true && valueObj is int value)
         {
-            return compiledConstructor != null ? compiledConstructor.Invoke(null, name, value) : cachedConstructor!.Invoke(name, value);
+            return compiledConstructor != null ? compiledConstructor.Invoke(null!, name, value) : cachedConstructor!.Invoke(name, value);
         }
 
         return null!;

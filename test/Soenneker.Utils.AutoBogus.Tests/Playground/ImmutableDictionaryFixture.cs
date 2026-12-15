@@ -8,9 +8,9 @@ public class ImmutableDictionaryFixture
 {
     private class Obj
     {
-        public string SomeStringProperty { get; set; }
-        public ReadOnlyDictionary<string, string> SomeReadOnlyDictionary { get; set; }
-        public ImmutableDictionary<string, string> SomeImmutableDictionary { get; set; }
+        public string SomeStringProperty { get; set; } = default!;
+        public ReadOnlyDictionary<string, string> SomeReadOnlyDictionary { get; set; } = default!;
+        public ImmutableDictionary<string, string> SomeImmutableDictionary { get; set; } = default!;
     }
 
     [Test]

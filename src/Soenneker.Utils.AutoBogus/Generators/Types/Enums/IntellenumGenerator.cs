@@ -13,12 +13,12 @@ internal sealed class IntellenumGenerator : IAutoFakerGenerator
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Automatic test data generation constructs generic generators at runtime.")]
     object IAutoFakerGenerator.Generate(AutoFakerContext context)
     {
-        CachedMethod? listMethod = context.CachedType.GetCachedMethod("List");
+        CachedMethod? listMethod = context.CurrentType.GetCachedMethod("List");
 
         if (listMethod == null)
             return null!;
 
-        object? result = listMethod.Invoke(null);
+        object? result = listMethod.Invoke(null!);
 
         if (result is not IEnumerable values)
             return null!;

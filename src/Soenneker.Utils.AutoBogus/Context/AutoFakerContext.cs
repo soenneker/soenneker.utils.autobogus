@@ -39,6 +39,8 @@ public sealed class AutoFakerContext
     /// </remarks>
     public CachedType? CachedType { get; set; }
 
+    internal CachedType CurrentType => CachedType ?? throw new InvalidOperationException("A type must be selected before generating a value.");
+
     /// <summary>
     /// Gets or sets the name of the member (property or field) currently being generated.
     /// </summary>
@@ -78,16 +80,23 @@ public sealed class AutoFakerContext
     /// </summary>
     public HashSet<string>? RuleSets;
 
-    internal readonly Stack<int> TypesStack;
+    internal readonly Stack<int> TypesStack = new();
 
-    internal readonly Stack<int> RecursiveConstructorStack;
+    internal readonly Stack<int> RecursiveConstructorStack = new();
 
     internal object? Instance;
 
     internal AutoFakerContext(AutoFaker autoFaker, CachedType? type = null)
-        : this(autoFaker.Config, autoFaker.Binder, autoFaker.Faker, autoFaker.CacheService, type)
     {
+        autoFaker.Initialize();
         AutoFaker = autoFaker;
+        Config = autoFaker.Config;
+        Binder = autoFaker.Binder;
+        Faker = autoFaker.Faker;
+        CacheService = autoFaker.CacheService;
+
+        if (type != null)
+            Setup(type);
     }
 
     internal AutoFakerContext(AutoFakerConfig config, AutoFakerBinder binder, Faker faker, CacheService cacheService, CachedType? type = null)
@@ -97,8 +106,6 @@ public sealed class AutoFakerContext
         Faker = faker;
         CacheService = cacheService;
 
-        TypesStack = new Stack<int>();
-        RecursiveConstructorStack = new Stack<int>();
 
         if (type == null)
             return;

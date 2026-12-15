@@ -4,5 +4,5 @@ namespace Soenneker.Utils.AutoBogus.Tests.Dtos.Simple.CalendarItem;
 
 public class CalendarItemIntellenum
 {
-    public DayOfWeekTypeIntellenum DayOfWeek { get; set; }
+    public DayOfWeekTypeIntellenum DayOfWeek { get; set; } = DayOfWeekTypeIntellenum.Sunday;
 }

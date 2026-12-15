@@ -14,9 +14,6 @@ public sealed class AutoFakerConfig
     /// The Bogus.Faker locale to use when generating values.
     /// </summary>
     // ReSharper disable once FieldCanBeMadeReadOnly.Global
-    /// <summary>
-    /// The locale.
-    /// </summary>
     public string Locale;
 
     /// <summary>
@@ -89,9 +86,6 @@ public sealed class AutoFakerConfig
     /// Gets or sets the <see cref="DateTimeKind"/> to use when generating DateTime values.
     /// </summary>
     // ReSharper disable once FieldCanBeMadeReadOnly.Global
-    /// <summary>
-    /// The date time kind.
-    /// </summary>
     public DateTimeKind DateTimeKind;
 
     /// <summary>
