@@ -13,21 +13,22 @@ internal sealed class ExpandoObjectGenerator : IAutoFakerGenerator
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Automatic test data generation constructs generic generators at runtime.")]
     object IAutoFakerGenerator.Generate(AutoFakerContext context)
     {
-        object instance = context.Instance;
+        object instance = context.Instance ?? new System.Dynamic.ExpandoObject();
+        CachedType parent = context.CurrentType;
 
         // Snapshot before replacing values, which invalidates the original enumerator.
-        var target = (IDictionary<string, object>)instance;
+        var target = (IDictionary<string, object?>)instance;
         var properties = new List<KeyValuePair<string, object>>(target.Count);
-        foreach (KeyValuePair<string, object> pair in target)
+        foreach (KeyValuePair<string, object?> pair in target)
         {
             if (pair.Value != null)
-                properties.Add(pair);
+                properties.Add(new(pair.Key, pair.Value));
         }
 
         foreach (KeyValuePair<string, object> property in properties)
         {
             CachedType cachedType = context.CacheService.Cache.GetCachedType(property.Value.GetType());
-            context.Setup(context.CachedType, cachedType, property.Key);
+            context.Setup(parent, cachedType, property.Key);
 
             if (cachedType.IsExpandoObject)
             {

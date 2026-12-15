@@ -8,23 +8,23 @@ public class SeedFixture
     private sealed class MyEntity
     {
         public DateTimeOffset DeprecationDate { get; set; }
-        public string Name { get; set; }
+        public string? Name { get; set; }
     }
 
     public class Book
     {
         public int Id { get; set; }
-        public string Name { get; set; }
+        public string? Name { get; set; }
     }
 
     public class Author
     {
         public int Id { get; set; }
-        public string FirstName { get; set; }
-        public string LastName { get; set; }
+        public string? FirstName { get; set; }
+        public string? LastName { get; set; }
 
         // Navigation properties
-        public ICollection<Book> Books { get; set; }
+        public ICollection<Book>? Books { get; set; }
     }
 
     //[Test]

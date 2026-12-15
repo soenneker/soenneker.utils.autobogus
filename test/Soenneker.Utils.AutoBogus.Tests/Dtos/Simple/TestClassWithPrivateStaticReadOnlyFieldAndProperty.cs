@@ -4,5 +4,7 @@ public class TestClassWithPrivateStaticReadOnlyFieldAndProperty
 {
     private static readonly string DefaultValue = "test";
 
-    public string Property { get; set; }
+    public static string GetDefaultValue() => DefaultValue;
+
+    public string? Property { get; set; }
 }

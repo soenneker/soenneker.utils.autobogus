@@ -2,6 +2,7 @@ using System;
 using AwesomeAssertions;
 using Soenneker.Utils.AutoBogus.Config;
 using Soenneker.Utils.AutoBogus.Tests.Dtos;
+using Soenneker.Utils.AutoBogus.Tests.Dtos.Complex;
 
 namespace Soenneker.Utils.AutoBogus.Tests;
 
@@ -11,6 +12,16 @@ namespace Soenneker.Utils.AutoBogus.Tests;
 /// </summary>
 public class AutoFakerSkipPathsTests
 {
+    [Test]
+    public void SkipPaths_preserves_the_default_value_of_a_private_field()
+    {
+        var config = new AutoFakerConfig { SkipPaths = [$"{typeof(CustomOrder).FullName}._privateFieldId"] };
+
+        var order = new AutoFaker(config).Generate<CustomOrder>();
+
+        order.GetPrivateFieldId().Should().Be(0);
+    }
+
     [Test]
     public void SkipPaths_Should_Use_Parent_Type_Name_Not_Member_Type_Name()
     {
@@ -134,8 +145,8 @@ public class AutoFakerSkipPathsTests
     /// </summary>
     private sealed class TestNestedSkipClass
     {
-        public TestSkipClass NestedObject { get; set; }
-        public string DirectProperty { get; set; }
+        public TestSkipClass? NestedObject { get; set; }
+        public string? DirectProperty { get; set; }
     }
 
     [Test]

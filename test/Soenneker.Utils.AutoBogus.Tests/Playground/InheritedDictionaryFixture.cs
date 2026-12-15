@@ -9,7 +9,7 @@ public class InheritedDictionaryFixture
     public class Obj
     {
         public Guid Id { get; set; }
-        public Properties Properties { get; set; }
+        public Properties? Properties { get; set; }
     }
 
     public class Properties : Dictionary<Guid, string>

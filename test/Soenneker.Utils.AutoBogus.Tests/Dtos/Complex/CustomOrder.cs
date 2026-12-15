@@ -12,11 +12,13 @@ public sealed class CustomOrder : BaseCustomOrder
 {
     public DateTime Timestamp;
 
-    private int _privateFieldId;
+    private int _privateFieldId = 0;
+
+    internal int GetPrivateFieldId() => _privateFieldId;
 
     public const string Constant = "Order2x89ei";
 
-    public string CustomId { get; set; }
+    public string? CustomId { get; set; }
 
     public int Id { get; }
 
@@ -26,17 +28,17 @@ public sealed class CustomOrder : BaseCustomOrder
 
     public Status Status { get; set; }
 
-    public DiscountBase[] Discounts { get; set; }
+    public DiscountBase[]? Discounts { get; set; }
 
-    public IEnumerable<OrderItem> Items { get; set; }
+    public IEnumerable<OrderItem>? Items { get; set; }
 
     public DateTimeOffset DateCreated { get; set; }
 
-    public ICollection<string> Comments { get; set; }
+    public ICollection<string>? Comments { get; set; }
 
-    public List<DayOfWeekTypeSmartEnum> DaysOfWeek { get; set; }
+    public List<DayOfWeekTypeSmartEnum>? DaysOfWeek { get; set; }
 
-    public Longitude Longitude { get; set; }
+    public Longitude? Longitude { get; set; }
 
     [JsonPropertyName("nullableDaysOfWeek")]
     public List<DayOfWeekTypeSmartEnum>? NullableDaysOfWeek { get; set; }

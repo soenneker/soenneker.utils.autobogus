@@ -2,13 +2,13 @@
 
 public class TestClassPrivateReadOnlyField
 {
-    private readonly string _key;
+    private readonly string? _key = null;
 
     public TestClassPrivateReadOnlyField()
     {
     }
 
-    public string GetKey()
+    public string? GetKey()
     {
         return _key;
     }

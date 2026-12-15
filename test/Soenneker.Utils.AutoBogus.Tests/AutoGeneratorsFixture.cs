@@ -28,7 +28,7 @@ public partial class AutoGeneratorsFixture
     {
         public class ReadOnlyDictionary
         {
-            public class ReadOnlyDictionaryBase<TKey, TValue> : IReadOnlyDictionary<TKey, TValue>
+            public class ReadOnlyDictionaryBase<TKey, TValue> : IReadOnlyDictionary<TKey, TValue> where TKey : notnull
             {
                 public ReadOnlyDictionaryBase(IEnumerable<KeyValuePair<TKey, TValue>> items)
                 {
@@ -45,7 +45,7 @@ public partial class AutoGeneratorsFixture
 
                 public bool ContainsKey(TKey key) => _store.ContainsKey(key);
                 public IEnumerator<KeyValuePair<TKey, TValue>> GetEnumerator() => _store.GetEnumerator();
-                public bool TryGetValue(TKey key, out TValue value) => _store.TryGetValue(key, out value);
+                public bool TryGetValue(TKey key, [System.Diagnostics.CodeAnalysis.MaybeNullWhen(false)] out TValue value) => _store.TryGetValue(key, out value);
                 IEnumerator IEnumerable.GetEnumerator() => _store.GetEnumerator();
             }
 
@@ -56,14 +56,14 @@ public partial class AutoGeneratorsFixture
                 }
             }
 
-            public class OneArgument<T> : ReadOnlyDictionaryBase<T, string>
+            public class OneArgument<T> : ReadOnlyDictionaryBase<T, string> where T : notnull
             {
                 public OneArgument(IEnumerable<KeyValuePair<T, string>> items) : base(items)
                 {
                 }
             }
 
-            public class TwoArgumentsThatAreDifferentFromBaseReadOnlyDictionaryClass<TValue, TKey> : ReadOnlyDictionaryBase<TKey, TValue>
+            public class TwoArgumentsThatAreDifferentFromBaseReadOnlyDictionaryClass<TValue, TKey> : ReadOnlyDictionaryBase<TKey, TValue> where TKey : notnull
             {
                 public TwoArgumentsThatAreDifferentFromBaseReadOnlyDictionaryClass(IEnumerable<KeyValuePair<TKey, TValue>> items) : base(items)
                 {
@@ -93,7 +93,7 @@ public partial class AutoGeneratorsFixture
                 // Act
                 IAutoFakerGenerator generator = AutoFakerGeneratorFactory.CreateGenerator(context);
 
-                object instance = generator.Generate(context);
+                object? instance = generator.Generate(context);
 
                 // Arrange
                 generator.Should().BeOfType<ReadOnlyDictionaryGenerator<int, string>>();
@@ -106,9 +106,9 @@ public partial class AutoGeneratorsFixture
         {
             public class NonGeneric : Dictionary<int, string>;
 
-            public class OneArgument<T> : Dictionary<T, string>;
+            public class OneArgument<T> : Dictionary<T, string> where T : notnull;
 
-            public class TwoArgumentsThatAreDifferentFromBaseDictionaryClass<TValue, TKey> : Dictionary<TKey, TValue>;
+            public class TwoArgumentsThatAreDifferentFromBaseDictionaryClass<TValue, TKey> : Dictionary<TKey, TValue> where TKey : notnull;
 
             public static IEnumerable<object[]> ListOfDictionaryTypes
             {
@@ -133,7 +133,7 @@ public partial class AutoGeneratorsFixture
                 // Act
                 IAutoFakerGenerator generator = AutoFakerGeneratorFactory.CreateGenerator(context);
 
-                object instance = generator.Generate(context);
+                object? instance = generator.Generate(context);
 
                 // Arrange
                 generator.Should().BeOfType<DictionaryGenerator<int, string>>();
@@ -148,7 +148,7 @@ public partial class AutoGeneratorsFixture
 
             public class GenericWithDifferentType<TType> : HashSet<int>
             {
-                public TType Property { get; set; }
+                public TType? Property { get; set; }
             }
 
             public static IEnumerable<object[]> ListOfSetTypes
@@ -175,7 +175,7 @@ public partial class AutoGeneratorsFixture
                 // Act
                 IAutoFakerGenerator generator = AutoFakerGeneratorFactory.CreateGenerator(context);
 
-                object instance = generator.Generate(context);
+                object? instance = generator.Generate(context);
 
                 // Arrange
                 generator.Should().BeOfType<SetGenerator<int>>();
@@ -190,7 +190,7 @@ public partial class AutoGeneratorsFixture
 
             public class GenericWithDifferentType<TType> : List<int>
             {
-                public TType Property { get; set; }
+                public TType? Property { get; set; }
             }
 
             public static IEnumerable<object[]> ListOfListTypes
@@ -217,7 +217,7 @@ public partial class AutoGeneratorsFixture
                 // Act
                 IAutoFakerGenerator generator = AutoFakerGeneratorFactory.CreateGenerator(context);
 
-                object instance = generator.Generate(context);
+                object? instance = generator.Generate(context);
 
                 // Arrange
                 generator.Should().BeOfType<ListGenerator<int>>();
@@ -356,7 +356,7 @@ public partial class AutoGeneratorsFixture
         [Arguments(typeof(TestAbstractClass[]))]
         public void Generate_Should_Return_Array(Type type)
         {
-            Type? itemType = type.GetElementType();
+            Type itemType = type.GetElementType() ?? throw new ArgumentException("Expected an array.", nameof(type));
             AutoFakerBinderService.SetBinder(new AutoFakerBinder());
             IAutoFakerGenerator generator = CreateGenerator(typeof(ArrayGenerator<>), itemType);
             var array = InvokeGenerator(type, generator) as Array;
@@ -373,7 +373,7 @@ public partial class AutoGeneratorsFixture
         public void GetGenerator_Should_Return_ArrayGenerator(Type type)
         {
             AutoFakerContext context = CreateContext(type);
-            Type? itemType = type.GetElementType();
+            Type itemType = type.GetElementType() ?? throw new ArgumentException("Expected an array.", nameof(type));
             Type generatorType = GetGeneratorType(typeof(ArrayGenerator<>), itemType);
 
             AutoFakerGeneratorFactory.GetGenerator(context).Should().BeOfType(generatorType);
@@ -409,7 +409,7 @@ public partial class AutoGeneratorsFixture
             Type type = typeof(OrderStatusEnumValue);
             var generator = new Soenneker.Utils.AutoBogus.Generators.Types.Enums.EnumValuesGenerator();
 
-            object result = InvokeGenerator(type, generator);
+            object? result = InvokeGenerator(type, generator);
 
             result.Should().NotBeNull();
             result.Should().BeOfType<OrderStatusEnumValue>();
@@ -755,9 +755,7 @@ public partial class AutoGeneratorsFixture
         [Test]
         public void Should_Return_Generator_If_No_Matching_Override()
         {
-            _overrides = [new TestAutoFakerGeneratorOverride()];
-
-            AutoFakerContext context = CreateContext(typeof(int), _overrides);
+            AutoFakerContext context = CreateContext(typeof(int), [new TestAutoFakerGeneratorOverride()]);
             AutoFakerGeneratorFactory.GetGenerator(context).Should().BeOfType<IntGenerator>();
         }
 
@@ -771,7 +769,7 @@ public partial class AutoGeneratorsFixture
         }
     }
 
-    private static object InvokeGenerator(Type type, IAutoFakerGenerator generator, object? instance = null)
+    private static object? InvokeGenerator(Type type, IAutoFakerGenerator generator, object? instance = null)
     {
         AutoFakerContext context = CreateContext(type);
         context.Instance = instance;
@@ -787,7 +785,7 @@ public partial class AutoGeneratorsFixture
     private static IAutoFakerGenerator CreateGenerator(Type type, params Type[] types)
     {
         type = GetGeneratorType(type, types);
-        return (IAutoFakerGenerator) Activator.CreateInstance(type);
+        return Activator.CreateInstance(type) as IAutoFakerGenerator ?? throw new InvalidOperationException($"Could not create {type}.");
     }
 
     private static AutoFakerContext CreateContext(Type type, List<AutoFakerGeneratorOverride>? generatorOverrides = null, int? dataTableRowCountFunctor = null)

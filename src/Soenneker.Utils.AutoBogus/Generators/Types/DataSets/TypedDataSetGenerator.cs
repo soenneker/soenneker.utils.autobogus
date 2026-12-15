@@ -21,7 +21,7 @@ internal class TypedDataSetGenerator : BaseDataSetGenerator
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Automatic test data generation constructs generic generators at runtime.")]
     public override object Generate(AutoFakerContext context)
     {
-        var dataSet = _dataSetType.CreateInstance<DataSet>();
+        var dataSet = _dataSetType.CreateInstance<DataSet>() ?? throw new System.InvalidOperationException($"Could not create {_dataSetType.Type}.");
 
         var allTables = new List<DataTable>(dataSet.Tables.Count);
         foreach (DataTable table in dataSet.Tables)

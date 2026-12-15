@@ -11,22 +11,22 @@ internal sealed class IntellenumGenerator : IAutoFakerGenerator
 {
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Automatic test data generation discovers arbitrary constructors and members at runtime.")]
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Automatic test data generation constructs generic generators at runtime.")]
-    object IAutoFakerGenerator.Generate(AutoFakerContext context)
+    object? IAutoFakerGenerator.Generate(AutoFakerContext context)
     {
-        CachedMethod? listMethod = context.CachedType.GetCachedMethod("List");
+        CachedMethod? listMethod = context.CurrentType.GetCachedMethod("List");
 
         if (listMethod == null)
-            return null!;
+            return null;
 
-        object? result = listMethod.Invoke(null);
+        object? result = listMethod.Invoke<object>();
 
         if (result is not IEnumerable values)
-            return null!;
+            return null;
 
         if (values is IList list)
         {
             if (list.Count == 0)
-                return null!;
+                return null;
 
             return list[Random.Shared.Next(list.Count)]!;
         }

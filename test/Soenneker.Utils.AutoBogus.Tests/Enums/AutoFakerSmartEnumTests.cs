@@ -49,7 +49,7 @@ public class AutoFakerSmartEnumTests
         var calendar = faker.Generate<CalendarItemSmartEnum>();
         calendar.Should().NotBeNull();
 
-        calendar.DayOfWeek.Name.Should().BeOneOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday");
+        (calendar.DayOfWeek?.Name).Should().BeOneOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday");
     }
 
     [Test]
@@ -62,6 +62,6 @@ public class AutoFakerSmartEnumTests
 
 
 
-        calendar.DayOfWeek.Name.Should().BeOneOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday");
+        (calendar.DayOfWeek?.Name).Should().BeOneOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday");
     }
 }

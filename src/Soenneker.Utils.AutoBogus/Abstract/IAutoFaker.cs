@@ -76,7 +76,7 @@ public interface IAutoFaker
     /// <param name="type">The <see cref="Type"/> to generate an instance for.</param>
     /// <returns>A new instance of the specified type with all members populated with generated values.</returns>
     /// <remarks>
-    /// This method is useful when the type is determined at runtime. For compile-time known types, prefer the generic <see cref="Generate{TType}"/> method for better type safety.
+    /// This method is useful when the type is determined at runtime. For compile-time known types, prefer the generic <see cref="Generate{TType}()"/> method for better type safety.
     /// </remarks>
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Runtime reflection can require generic instantiations unavailable with Native AOT. Use statically registered types and delegates instead.")]
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]

@@ -2,5 +2,7 @@
 
 public class TestClassWithWeakReferenceTPrivate
 {
-    private System.WeakReference<TestClassWithSimpleProperties> WeakReference;
+    private System.WeakReference<TestClassWithSimpleProperties>? WeakReference = null;
+
+    public bool HasReference() => WeakReference != null;
 }

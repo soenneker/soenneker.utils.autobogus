@@ -18,5 +18,5 @@ internal sealed class InheritedCollectionGeneratorVisitor : IGeneratedGenericTyp
     }
 
     public IAutoFakerGenerator? Visit<TKey, TValue>(Type definition) =>
-        definition == typeof(Dictionary<,>) ? new DictionaryGenerator<TKey, TValue>() : null;
+        definition == typeof(Dictionary<,>) ? CollectionGeneratorVisitor.Instance.Visit<TKey, TValue>(definition) : null;
 }

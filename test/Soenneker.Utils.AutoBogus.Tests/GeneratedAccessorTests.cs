@@ -75,7 +75,7 @@ public class GeneratedAccessorTests
     [Test]
     public void Generated_inherited_binding_matches_configured_reflection_discovery()
     {
-        var plan = GeneratedPlans.GetPlan<CompiledChildModel>()!;
+        var plan = GeneratedReflection.GetPlan<CompiledChildModel>()!;
         plan.HasCompleteInstanceHierarchy.Should().BeTrue();
         var generated = new AutoFaker(new Config.AutoFakerConfig { IncludeInheritedProperties = false });
         var runtime = new AutoFaker(new Config.AutoFakerConfig

@@ -2,5 +2,5 @@
 
 public interface ITestInterfaceWithProperty
 {
-    string Name { get; set; }
+    string? Name { get; set; }
 }

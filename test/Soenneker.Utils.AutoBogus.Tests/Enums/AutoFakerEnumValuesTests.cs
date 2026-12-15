@@ -38,7 +38,7 @@ public class AutoFakerEnumValuesTests
         var faker = new AutoFaker();
         var items = faker.Generate<CalendarItemEnumValues>(100);
 
-        var distinctValues = items.Select(i => i.Status.Value).Distinct().ToList();
+        var distinctValues = items.Select(i => i.Status?.Value ?? throw new System.InvalidOperationException("Expected a generated status.")).Distinct().ToList();
 
         distinctValues.Should().HaveCountGreaterThan(1);
         distinctValues.Should().OnlyContain(v => v == 1 || v == 2 || v == 3);

@@ -15,7 +15,7 @@ public partial class BudgetEntry
 
     public int BudgetId { get; set; }
 
-    public virtual Budget Budget { get; set; }
+    public virtual Budget? Budget { get; set; }
 
-    public virtual Currency Currency { get; set; }
+    public virtual Currency? Currency { get; set; }
 }

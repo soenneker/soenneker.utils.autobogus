@@ -29,7 +29,7 @@ public class AutoFakerFixture
 
             autoFaker.Configure(builder =>
             {
-                var instance = builder as AutoFakerConfigBuilder;
+                var instance = (AutoFakerConfigBuilder)builder;
                 fakerConfig = instance.AutoFakerConfig;
             });
 
@@ -53,7 +53,7 @@ public class AutoFakerFixture
     public class Generate : AutoFakerFixture
     {
         private static readonly MethodInfo _generateMany =
-            _type.GetMethod("GenerateStatic", BindingFlags.Static | BindingFlags.Public, null, [typeof(int), typeof(Action<IAutoGenerateConfigBuilder>)], null);
+            _type.GetMethod("GenerateStatic", BindingFlags.Static | BindingFlags.Public, null, [typeof(int), typeof(Action<IAutoGenerateConfigBuilder>)], null) ?? throw new MissingMethodException(nameof(AutoFaker.GenerateStatic));
 
         private readonly AutoFaker autoFaker = new AutoFaker();
 
@@ -116,8 +116,6 @@ public class AutoFakerFixture
 
     public class Behaviors_Recursive : AutoFakerFixture
     {
-        private readonly TestRecursiveClass _instance;
-
         readonly AutoFaker _autoFaker;
 
         public Behaviors_Recursive()
@@ -136,6 +134,7 @@ public class AutoFakerFixture
 
             instance.Child.Should().NotBeNull();
             instance.Child.Child.Should().NotBeNull();
+            instance.Child.Child.Child.Should().NotBeNull();
             instance.Child.Child.Child.Child.Should().BeNull();
         }
 
@@ -144,8 +143,9 @@ public class AutoFakerFixture
         {
             var instance = _autoFaker.Generate<TestRecursiveClass>();
 
-            List<TestRecursiveClass> children1 = instance.Children.SelectMany(c => c.Children).ToList();
-            List<TestRecursiveClass> children2 = children1.SelectMany(c => c.Children).ToList();
+            instance.Children.Should().NotBeNull();
+            List<TestRecursiveClass> children1 = instance.Children.SelectMany(c => c.Children ?? []).ToList();
+            List<TestRecursiveClass> children2 = children1.SelectMany(c => c.Children ?? []).ToList();
             List<TestRecursiveClass> children3 = children2.Where(c => c.Children != null).ToList();
 
             instance.Children.Should().HaveCount(3);
@@ -159,10 +159,14 @@ public class AutoFakerFixture
         {
             var instance = _autoFaker.Generate<TestRecursiveClass>();
 
-            instance.Sub.Should().NotBeNull();
-            instance.Sub.Value.Sub.Should().NotBeNull();
-            instance.Sub.Value.Sub.Value.Sub.Should().NotBeNull();
-            instance.Sub.Value.Sub.Value.Sub.Value.Sub.Should().BeNull();
+            for (int depth = 0; depth < 3; depth++)
+            {
+                instance.Sub.Should().NotBeNull();
+                instance.Sub.Value.Should().NotBeNull();
+                instance = instance.Sub.Value;
+            }
+
+            instance.Sub.Should().BeNull();
         }
     }
 
@@ -172,12 +176,12 @@ public class AutoFakerFixture
         {
             configure?.Invoke(builder);
 
-            //var instance = builder as AutoFakerConfigBuilder;
+            //var instance = (AutoFakerConfigBuilder)builder;
             //instance._autoFakerConfig.Should().NotBe(assertFakerConfig);
         };
     }
 
-    public static void AssertGenerate(Type type, MethodInfo methodInfo, AutoFaker autoFaker, params object[] args)
+    public static void AssertGenerate(Type type, MethodInfo methodInfo, AutoFaker? autoFaker, params object[] args)
     {
         MethodInfo method = methodInfo.MakeGenericMethod(type);
         object? instance = method.Invoke(autoFaker, args);
@@ -185,11 +189,11 @@ public class AutoFakerFixture
         instance.Should().BeGenerated();
     }
 
-    public static void AssertGenerateMany(Type type, MethodInfo methodInfo, AutoFaker autoFaker, params object[] args)
+    public static void AssertGenerateMany(Type type, MethodInfo methodInfo, AutoFaker? autoFaker, params object[] args)
     {
         int count = AutoFakerDefaultConfigOptions.RepeatCount;
         MethodInfo method = methodInfo.MakeGenericMethod(type);
-        var instances = method.Invoke(autoFaker, args) as ICollection;
+        var instances = method.Invoke(autoFaker, args) as ICollection ?? throw new InvalidOperationException("Expected a collection.");
 
         instances.Count.Should().Be(count);
 

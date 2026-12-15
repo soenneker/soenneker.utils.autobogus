@@ -25,11 +25,8 @@ public sealed class AutoFakerContext
     /// <summary>
     /// Gets the <see cref="Type"/> instance for the type currently being generated.
     /// </summary>
-    /// <remarks>
-    /// This is a convenience property that extracts the Type from <see cref="CachedType"/>. May be null if CachedType is null,
-    /// but remains non-nullable to avoid warnings in <see cref="AutoFakerOverride{T}"/> implementations.
-    /// </remarks>
-    public Type GenerateType => CachedType?.Type!;
+    /// <exception cref="InvalidOperationException">The context has no runtime type.</exception>
+    public Type GenerateType => CurrentType.Type ?? throw new InvalidOperationException("The current type has no runtime type.");
 
     /// <summary>
     /// Gets or sets the cached type information for the type currently being generated.
@@ -38,6 +35,8 @@ public sealed class AutoFakerContext
     /// This contains reflection information about the type being generated, including its properties, fields, constructors, etc.
     /// </remarks>
     public CachedType? CachedType { get; set; }
+
+    internal CachedType CurrentType => CachedType ?? throw new InvalidOperationException("No type has been selected for generation.");
 
     /// <summary>
     /// Gets or sets the name of the member (property or field) currently being generated.
@@ -78,16 +77,21 @@ public sealed class AutoFakerContext
     /// </summary>
     public HashSet<string>? RuleSets;
 
-    internal readonly Stack<int> TypesStack;
+    internal readonly Stack<int> TypesStack = new();
 
-    internal readonly Stack<int> RecursiveConstructorStack;
+    internal readonly Stack<int> RecursiveConstructorStack = new();
 
     internal object? Instance;
 
     internal AutoFakerContext(AutoFaker autoFaker, CachedType? type = null)
-        : this(autoFaker.Config, autoFaker.Binder, autoFaker.Faker, autoFaker.CacheService, type)
     {
+        autoFaker.Initialize();
         AutoFaker = autoFaker;
+        Config = autoFaker.Config;
+        Binder = autoFaker.Binder;
+        Faker = autoFaker.Faker;
+        CacheService = autoFaker.CacheService;
+        CachedType = type;
     }
 
     internal AutoFakerContext(AutoFakerConfig config, AutoFakerBinder binder, Faker faker, CacheService cacheService, CachedType? type = null)
@@ -96,17 +100,10 @@ public sealed class AutoFakerContext
         Binder = binder;
         Faker = faker;
         CacheService = cacheService;
-
-        TypesStack = new Stack<int>();
-        RecursiveConstructorStack = new Stack<int>();
-
-        if (type == null)
-            return;
-
-        Setup(type);
+        CachedType = type;
     }
 
-    internal void Setup(CachedType parentType, CachedType generateType, string name)
+    internal void Setup(CachedType parentType, CachedType generateType, string? name)
     {
         ParentType = parentType;
         GenerateName = name;

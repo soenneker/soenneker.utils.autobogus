@@ -16,7 +16,7 @@ internal static class TypeArrayExtension
         {
             CachedType cachedType = i < 0 ? genericType! : cachedTypes[i];
 
-            switch (cachedType.Type.Name)
+            switch (cachedType.Type?.Name)
             {
                 case "ImmutableArray`1":
                     return (cachedType, GenericCollectionType.ImmutableArray);

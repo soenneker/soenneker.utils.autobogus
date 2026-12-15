@@ -1,7 +1,6 @@
 using System;
 using System.Linq.Expressions;
 using System.Reflection;
-using Soenneker.Extensions.MemberInfo;
 using Soenneker.Utils.AutoBogus.Config.Abstract;
 using Soenneker.Utils.AutoBogus.Context;
 using Soenneker.Utils.AutoBogus.Generators;
@@ -56,10 +55,10 @@ public static class AutoConfigBuilderExtension
     /// <param name="builder">The current configuration builder instance.</param>
     /// <param name="member">The member to skip.</param>
     /// <returns>The current configuration builder instance.</returns>
-    public static IAutoFakerDefaultConfigBuilder WithSkip<TType>(this IAutoFakerDefaultConfigBuilder builder, Expression<Func<TType, object>> member)
+    public static IAutoFakerDefaultConfigBuilder WithSkip<TType>(this IAutoFakerDefaultConfigBuilder builder, Expression<Func<TType, object?>> member)
     {
         string? memberName = GetMemberName(member);
-        return builder.WithSkip<TType>(memberName);
+        return memberName is null ? builder : builder.WithSkip<TType>(memberName);
     }
 
     /// <summary>
@@ -69,10 +68,10 @@ public static class AutoConfigBuilderExtension
     /// <param name="builder">The current configuration builder instance.</param>
     /// <param name="member">The member to skip.</param>
     /// <returns>The current configuration builder instance.</returns>
-    public static IAutoGenerateConfigBuilder WithSkip<TType>(this IAutoGenerateConfigBuilder builder, Expression<Func<TType, object>> member)
+    public static IAutoGenerateConfigBuilder WithSkip<TType>(this IAutoGenerateConfigBuilder builder, Expression<Func<TType, object?>> member)
     {
         string? memberName = GetMemberName(member);
-        return builder.WithSkip<TType>(memberName);
+        return memberName is null ? builder : builder.WithSkip<TType>(memberName);
     }
 
     /// <summary>
@@ -82,10 +81,10 @@ public static class AutoConfigBuilderExtension
     /// <param name="builder">The current configuration builder instance.</param>
     /// <param name="member">The member to skip.</param>
     /// <returns>The current configuration builder instance.</returns>
-    public static IAutoFakerConfigBuilder WithSkip<TType>(this IAutoFakerConfigBuilder builder, Expression<Func<TType, object>> member)
+    public static IAutoFakerConfigBuilder WithSkip<TType>(this IAutoFakerConfigBuilder builder, Expression<Func<TType, object?>> member)
     {
         string? memberName = GetMemberName(member);
-        return builder.WithSkip<TType>(memberName);
+        return memberName is null ? builder : builder.WithSkip<TType>(memberName);
     }
 
     /// <summary>
@@ -140,9 +139,9 @@ public static class AutoConfigBuilderExtension
     /// <param name="generator">A handler used to generate the override.</param>
     /// <returns>The current configuration builder instance.</returns>
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
-    public static IAutoFakerDefaultConfigBuilder WithOverride<TType, TValue>(this IAutoFakerDefaultConfigBuilder builder, Expression<Func<TType, object>> member, Func<AutoFakerOverrideContext, TValue> generator)
+    public static IAutoFakerDefaultConfigBuilder WithOverride<TType, TValue>(this IAutoFakerDefaultConfigBuilder builder, Expression<Func<TType, object?>> member, Func<AutoFakerOverrideContext, TValue> generator)
     {
-        string? memberName = GetMemberName(member);
+        string memberName = GetRequiredMemberName(member);
         var generatorOverride = new AutoFakerGeneratorMemberOverride<TType, TValue>(memberName, generator);
 
         return builder.WithOverride(generatorOverride);
@@ -158,9 +157,9 @@ public static class AutoConfigBuilderExtension
     /// <param name="generator">A handler used to generate the override.</param>
     /// <returns>The current configuration builder instance.</returns>
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
-    public static IAutoGenerateConfigBuilder WithOverride<TType, TValue>(this IAutoGenerateConfigBuilder builder, Expression<Func<TType, object>> member, Func<AutoFakerOverrideContext, TValue> generator)
+    public static IAutoGenerateConfigBuilder WithOverride<TType, TValue>(this IAutoGenerateConfigBuilder builder, Expression<Func<TType, object?>> member, Func<AutoFakerOverrideContext, TValue> generator)
     {
-        string? memberName = GetMemberName(member);
+        string memberName = GetRequiredMemberName(member);
         var generatorOverride = new AutoFakerGeneratorMemberOverride<TType, TValue>(memberName, generator);
 
         return builder.WithOverride(generatorOverride);
@@ -176,39 +175,25 @@ public static class AutoConfigBuilderExtension
     /// <param name="generator">A handler used to generate the override.</param>
     /// <returns>The current configuration builder instance.</returns>
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
-    public static IAutoFakerConfigBuilder WithOverride<TType, TValue>(this IAutoFakerConfigBuilder builder, Expression<Func<TType, object>> member, Func<AutoFakerOverrideContext, TValue> generator)
+    public static IAutoFakerConfigBuilder WithOverride<TType, TValue>(this IAutoFakerConfigBuilder builder, Expression<Func<TType, object?>> member, Func<AutoFakerOverrideContext, TValue> generator)
     {
-        string? memberName = GetMemberName(member);
+        string memberName = GetRequiredMemberName(member);
         var generatorOverride = new AutoFakerGeneratorMemberOverride<TType, TValue>(memberName, generator);
 
         return builder.WithOverride(generatorOverride);
     }
 
-    private static string? GetMemberName<TType>(Expression<Func<TType, object>>? member)
+    private static string GetRequiredMemberName<TType>(Expression<Func<TType, object?>> member) =>
+        GetMemberName(member) ?? throw new ArgumentException("Select a field or property.", nameof(member));
+
+    private static string? GetMemberName<TType>(Expression<Func<TType, object?>>? member)
     {
-        if (member == null)
+        if (member is null)
             return null;
 
-        MemberExpression expression;
-
-        if (member.Body is UnaryExpression unary)
-        {
-            expression = unary.Operand as MemberExpression;
-        }
-        else
-        {
-            expression = member.Body as MemberExpression;
-        }
-
-        if (expression != null)
-        {
-            MemberInfo memberInfo = expression.Member;
-
-            if (memberInfo.IsField() || memberInfo.IsProperty())
-            {
-                return memberInfo.Name;
-            }
-        }
+        Expression body = member.Body is UnaryExpression { NodeType: ExpressionType.Convert or ExpressionType.ConvertChecked } unary ? unary.Operand : member.Body;
+        if (body is MemberExpression expression && expression.Member is FieldInfo or PropertyInfo)
+            return expression.Member.Name;
 
         return null;
     }

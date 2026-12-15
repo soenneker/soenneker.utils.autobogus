@@ -28,6 +28,16 @@ public class AutoFakerTests
     }
 
     [Test]
+    public void Generate_dictionary_skips_keys_that_cannot_be_instantiated()
+    {
+        var faker = new AutoFaker();
+
+        faker.Generate<Dictionary<IDisposable, string>>().Should().BeEmpty();
+        faker.Generate<System.Collections.ObjectModel.ReadOnlyDictionary<IDisposable, string>>().Should().BeEmpty();
+        faker.Generate<System.Collections.Immutable.ImmutableDictionary<IDisposable, string>>().Should().BeEmpty();
+    }
+
+    [Test]
     public void Generate_dictionary_should_generate()
     {
         var faker = new AutoFaker();
@@ -126,6 +136,7 @@ public class AutoFakerTests
     {
         var faker = new AutoFaker();
         var result = faker.Generate<TestClassWithPrivateStaticReadOnlyField>();
+        TestClassWithPrivateStaticReadOnlyField.GetDefaultValue().Should().Be("test");
         result.Should()
               .NotBeNull();
     }
@@ -135,6 +146,7 @@ public class AutoFakerTests
     {
         var faker = new AutoFaker();
         var result = faker.Generate<TestClassWithPrivateStaticReadOnlyFieldAndProperty>();
+        TestClassWithPrivateStaticReadOnlyFieldAndProperty.GetDefaultValue().Should().Be("test");
         result.Should()
               .NotBeNull();
         result.Property.Should()
@@ -288,9 +300,7 @@ public class AutoFakerTests
         var autoFaker = new AutoFaker();
 
         var order = autoFaker.Generate<CustomOrder>();
-        order.Items.Count()
-             .Should()
-             .Be(1);
+        order.Items.Should().HaveCount(1);
     }
 
     [Test]
@@ -305,9 +315,7 @@ public class AutoFakerTests
         };
 
         var order = autoFaker.Generate<CustomOrder>();
-        order.Items.Count()
-             .Should()
-             .Be(3);
+        order.Items.Should().HaveCount(3);
     }
 
     [Test]
@@ -607,8 +615,11 @@ public class AutoFakerTests
     {
         var autoFaker = new AutoFaker();
         var obj = autoFaker.Generate<TestClassWithPropertyChangedEvent>();
-        obj.Should()
-           .NotBeNull();
+        obj.Should().NotBeNull();
+        string? changed = null;
+        obj.PropertyChanged += (_, args) => changed = args.PropertyName;
+        obj.RaisePropertyChanged("Name");
+        changed.Should().Be("Name");
     }
 
     [Test]

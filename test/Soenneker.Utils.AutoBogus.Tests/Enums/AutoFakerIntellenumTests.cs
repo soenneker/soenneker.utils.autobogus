@@ -13,6 +13,6 @@ public class AutoFakerIntellenumTests
         var calendar = faker.Generate<CalendarItemIntellenum>();
         calendar.Should().NotBeNull();
 
-        calendar.DayOfWeek.Value.Should().BeOneOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday");
+        (calendar.DayOfWeek?.Value).Should().BeOneOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday");
     }
 }

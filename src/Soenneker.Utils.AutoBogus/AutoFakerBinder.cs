@@ -34,6 +34,9 @@ public class AutoFakerBinder : IAutoFakerBinder
 
     private const string _backingSuffix = "k__BackingField";
 
+    private static int GetCacheKey(CachedType type) =>
+        type.CacheKey ?? throw new ArgumentException("A runtime type is required.", nameof(type));
+
     public AutoFakerBinder()
     {
         GeneratorService = new GeneratorService();
@@ -43,7 +46,7 @@ public class AutoFakerBinder : IAutoFakerBinder
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
     public TType? CreateInstanceWithRecursionGuard<TType>(AutoFakerContext context, CachedType cachedType)
     {
-        var recursionGuard = new RecursionGuard(context, cachedType.CacheKey.Value);
+        var recursionGuard = new RecursionGuard(context, GetCacheKey(cachedType));
 
         if (recursionGuard.IsRecursive)
         {
@@ -60,7 +63,8 @@ public class AutoFakerBinder : IAutoFakerBinder
         if (cachedType.IsAbstract || cachedType.IsInterface)
             return default;
 
-        var (generated, constructor, parameterTypes) = GetConstructor(context.CachedType, context.CacheService);
+        // Constructor selection follows the active request, which may differ from the generator type.
+        var (generated, constructor, parameterTypes) = GetConstructor(context.CurrentType, context.CacheService);
         if (generated != null)
         {
             if (parameterTypes!.Length == 0)
@@ -109,14 +113,14 @@ public class AutoFakerBinder : IAutoFakerBinder
             }
             default:
             {
-                var parameters = new object[cachedParameters.Length];
+                var parameters = new object?[cachedParameters.Length];
 
                 for (var i = 0; i < parameters.Length; i++)
                 {
                     parameters[i] = GetParameterGenerator(cachedType, cachedParameters[i], context).Generate(context);
                 }
 
-                return (TType?)constructor.Invoke(parameters);
+                return (TType?)constructor.ConstructorInfo?.Invoke(parameters);
             }
         }
     }
@@ -157,7 +161,7 @@ public class AutoFakerBinder : IAutoFakerBinder
 
             context.Setup(cachedType, member.CachedType, member.Name);
 
-            context.TypesStack.Push(member.CachedType.CacheKey.Value);
+            context.TypesStack.Push(GetCacheKey(member.CachedType));
 
             // Generate a random value and bind it to the instance
             IAutoFakerGenerator generator = AutoFakerGeneratorFactory.GetGenerator(context);
@@ -522,7 +526,7 @@ public class AutoFakerBinder : IAutoFakerBinder
     [MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.AggressiveInlining)]
     internal List<AutoMember>? GetMembersToPopulate(CachedType cachedType, CacheService cacheService, AutoFakerConfig autoFakerConfig)
     {
-        int typeKey = cachedType.CacheKey!.Value;
+        int typeKey = GetCacheKey(cachedType);
         bool requestedInherited = autoFakerConfig.IncludeInheritedProperties;
         var cacheKey = (typeKey, requestedInherited);
         if (_autoMembersCache.TryGetValue(cacheKey, out List<AutoMember>? cachedMembers))
@@ -729,7 +733,7 @@ public class AutoFakerBinder : IAutoFakerBinder
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
     private static CachedType? GetBaseCachedType(CacheService cacheService, CachedType cachedType)
     {
-        Type? baseType = cachedType.Type.BaseType;
+        Type? baseType = cachedType.Type?.BaseType;
         if (baseType == null || baseType == typeof(object))
             return null;
 

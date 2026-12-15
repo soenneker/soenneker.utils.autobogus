@@ -61,11 +61,12 @@ partial class AutoGeneratorsFixture
             // Arrange
             AutoFakerContext context = CreateContext(dataSetType);
 
-            CachedType cachedType = context.CachedType;
+            CachedType cachedType = context.CurrentType;
 
             bool success = BaseDataSetGenerator.TryCreateGenerator(context, cachedType, out BaseDataSetGenerator? generator);
 
-           // Skip.IfNot(success, $"couldn't create generator for {dataSetType.Name}");
+            if (!success || generator is null)
+                throw new InvalidOperationException($"No generator for {cachedType.Type}.");
 
             // Act
             object result = generator.Generate(context);
@@ -114,11 +115,12 @@ partial class AutoGeneratorsFixture
 
             AutoFakerContext context = CreateContext(dataSetType, dataTableRowCountFunctor: 3);
 
-            CachedType cachedType = context.CachedType;
+            CachedType cachedType = context.CurrentType;
 
             bool success = BaseDataSetGenerator.TryCreateGenerator(context, cachedType, out BaseDataSetGenerator? generator);
 
-            //Skip.IfNot(success, $"couldn't create generator for {dataSetType.Name}");
+            if (!success || generator is null)
+                throw new InvalidOperationException($"No generator for {cachedType.Type}.");
 
             // Act
             object result = generator.Generate(context);
@@ -160,9 +162,9 @@ partial class AutoGeneratorsFixture
                 Tables.Add(table1);
 
                 Relations.Add(
-                    new DataRelation(relationName: "Relation1", parentColumn: table1.Columns["RecordID"], childColumn: table2.Columns["RecordID"], createConstraints: true));
+                    new DataRelation(relationName: "Relation1", parentColumn: RequireColumn(table1, "RecordID"), childColumn: RequireColumn(table2, "RecordID"), createConstraints: true));
                 Relations.Add(
-                    new DataRelation(relationName: "Relation2", parentColumn: table2.Columns["IntColumn"], childColumn: table3.Columns["ParentIntColumn"], createConstraints: true));
+                    new DataRelation(relationName: "Relation2", parentColumn: RequireColumn(table2, "IntColumn"), childColumn: RequireColumn(table3, "ParentIntColumn"), createConstraints: true));
             }
         }
 
@@ -175,7 +177,7 @@ partial class AutoGeneratorsFixture
                 Tables.Add(table);
 
                 Relations.Add(
-                    new DataRelation(relationName: "Relation", parentColumn: table.Columns["RecordID"], childColumn: table.Columns["ParentIntColumn"], createConstraints: true));
+                    new DataRelation(relationName: "Relation", parentColumn: RequireColumn(table, "RecordID"), childColumn: RequireColumn(table, "ParentIntColumn"), createConstraints: true));
             }
         }
     }
@@ -274,11 +276,12 @@ partial class AutoGeneratorsFixture
             // Arrange
             AutoFakerContext context = CreateContext(dataTableType);
 
-            CachedType cachedType = context.CachedType;
+            CachedType cachedType = context.CurrentType;
 
             bool success = BaseDataTableGenerator.TryCreateGenerator(context, cachedType, out BaseDataTableGenerator? generator);
 
-            //Skip.IfNot(success, $"couldn't create generator for {dataTableType.Name}");
+            if (!success || generator is null)
+                throw new InvalidOperationException($"No generator for {cachedType.Type}.");
 
             // Act
             object result = generator.Generate(context);
@@ -302,11 +305,12 @@ partial class AutoGeneratorsFixture
 
             AutoFakerContext context = CreateContext(dataTableType, dataTableRowCountFunctor: 3);
 
-            CachedType cachedType = context.CachedType;
+            CachedType cachedType = context.CurrentType;
 
             bool success = BaseDataTableGenerator.TryCreateGenerator(context, cachedType, out BaseDataTableGenerator? generator);
 
-          //  Skip.IfNot(success, $"couldn't create generator for {dataTableType.Name}");
+            if (!success || generator is null)
+                throw new InvalidOperationException($"No generator for {cachedType.Type}.");
 
             // Act
             object result = generator.Generate(context);
@@ -400,7 +404,10 @@ partial class AutoGeneratorsFixture
         }
     }
 
-    static internal Type ResolveType(string fullTypeName, bool throwOnError)
+    private static DataColumn RequireColumn(DataTable table, string name) =>
+        table.Columns[name] ?? throw new InvalidOperationException($"Missing column {name}.");
+
+    static internal Type? ResolveType(string fullTypeName, bool throwOnError)
     {
         foreach (Assembly? assembly in AppDomain.CurrentDomain.GetAssemblies())
             if (assembly.GetType(fullTypeName) is Type type)

@@ -50,6 +50,7 @@ public sealed class AutoFaker : IAutoFaker
         }
     }
 
+    [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(Binder), nameof(CacheService))]
     public void Initialize()
     {
         CacheService ??= new CacheService(Config.ReflectionCacheOptions);
@@ -61,8 +62,6 @@ public sealed class AutoFaker : IAutoFaker
     [global::Soenneker.Gen.Reflection.GenerateGenericDispatch]
     public TType Generate<[global::Soenneker.Gen.Reflection.GenerateMemberAccessors] TType>()
     {
-        Initialize();
-
         var context = new AutoFakerContext(this);
         return context.Generate<TType>()!;
     }
@@ -71,8 +70,6 @@ public sealed class AutoFaker : IAutoFaker
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
     public List<TType> Generate<[global::Soenneker.Gen.Reflection.GenerateMemberAccessors] TType>(int count)
     {
-        Initialize();
-
         var context = new AutoFakerContext(this);
         return context.GenerateMany<TType>(count);
     }
@@ -91,7 +88,7 @@ public sealed class AutoFaker : IAutoFaker
         Initialize();
 
         // Use Reflection.Cache's CachedMethod generic construction + compiled invokers (avoid MakeGenericMethod + reflection Invoke).
-        _generateMethodDefinition ??= CacheService!.Cache.GetCachedType(typeof(AutoFaker)).GetCachedMethod("Generate");
+        _generateMethodDefinition ??= CacheService.Cache.GetCachedType(typeof(AutoFaker)).GetCachedMethod("Generate");
 
         if (_generateMethodDefinition != null)
         {

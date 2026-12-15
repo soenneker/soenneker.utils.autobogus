@@ -4,5 +4,5 @@ namespace Soenneker.Utils.AutoBogus.Tests.Dtos.Simple.WeakReference;
 
 public class TestClassWithWeakReferenceT
 {
-    internal WeakReference<TestClassWithSimpleProperties> WeakReference { get; set; }
+    internal WeakReference<TestClassWithSimpleProperties>? WeakReference { get; set; }
 }

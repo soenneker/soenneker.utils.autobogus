@@ -36,6 +36,7 @@ public class AutoFakerWeakReferenceTests
         var result = faker.Generate<TestClassWithWeakReferenceTPrivate>();
         result.Should().NotBeNull();
 
+        result.HasReference().Should().BeTrue();
         Type type = typeof(TestClassWithWeakReferenceTPrivate);
 
         FieldInfo? field = type.GetField("WeakReference", BindingFlags.NonPublic | BindingFlags.Instance);
@@ -71,6 +72,7 @@ public class AutoFakerWeakReferenceTests
         TestClassWithWeakReferenceTPrivate result = faker.Generate();
         result.Should().NotBeNull();
 
+        result.HasReference().Should().BeTrue();
         Type type = typeof(TestClassWithWeakReferenceTPrivate);
 
         FieldInfo? field = type.GetField("WeakReference", BindingFlags.NonPublic | BindingFlags.Instance);

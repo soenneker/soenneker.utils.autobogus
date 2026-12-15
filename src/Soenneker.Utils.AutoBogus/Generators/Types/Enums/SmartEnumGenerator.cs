@@ -39,14 +39,15 @@ internal sealed class SmartEnumGenerator : IAutoFakerGenerator
 
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Automatic test data generation discovers arbitrary constructors and members at runtime.")]
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Automatic test data generation constructs generic generators at runtime.")]
-    object IAutoFakerGenerator.Generate(AutoFakerContext context)
+    object? IAutoFakerGenerator.Generate(AutoFakerContext context)
     {
-        Type? declaringType = context.CachedType.Type;
-        if (declaringType == null)
-            return null!;
+        Type? modelType = context.CurrentType.Type;
+        Type? declaringType = modelType;
+        if (modelType == null)
+            return null;
 
-        bool bound = ReferenceEquals(_boundType, context.CachedType);
-        var plan = bound ? _boundPlan : GeneratedReflection.GetPlan(declaringType);
+        bool bound = ReferenceEquals(_boundType, context.CurrentType);
+        var plan = bound ? _boundPlan : GeneratedReflection.GetPlan(modelType);
         if (plan?.TryFindGenericBaseByNamePrefix("SmartEnum`2", StringComparison.CurrentCulture, out var compiledBase) == true)
             declaringType = compiledBase;
         else
@@ -61,13 +62,13 @@ internal sealed class SmartEnumGenerator : IAutoFakerGenerator
         }
 
         if (declaringType == null || declaringType == typeof(object))
-            return null!;
+            return null;
 
         var listValue = bound && _listGetter != null && ReferenceEquals(declaringType, _listOwner)
             ? _listGetter()
             : context.CacheService.Cache.GetCachedType(declaringType).GetCachedProperty("List")?.PropertyInfo?.GetValue(null);
         if (listValue is not IEnumerable values)
-            return null!;
+            return null;
 
         object? selectedValue = null;
 
@@ -75,7 +76,7 @@ internal sealed class SmartEnumGenerator : IAutoFakerGenerator
         if (values is IList list)
         {
             if (list.Count == 0)
-                return null!;
+                return null;
 
             selectedValue = list[Random.Shared.Next(list.Count)];
         }
@@ -96,11 +97,11 @@ internal sealed class SmartEnumGenerator : IAutoFakerGenerator
             }
 
             if (selectedValue is null)
-                return null!;
+                return null;
         }
 
         if (selectedValue == null) throw new NullReferenceException();
-        if (plan?.IsInstanceOfType(selectedValue) ?? context.CachedType.Type.IsInstanceOfType(selectedValue))
+        if (plan?.IsInstanceOfType(selectedValue) ?? modelType.IsInstanceOfType(selectedValue))
             return selectedValue;
 
         // Attempt to create an instance of the derived type
@@ -113,10 +114,10 @@ internal sealed class SmartEnumGenerator : IAutoFakerGenerator
             if (context.CacheService.UsesDefaultOptions && plan != null && (plan.Traits & GeneratedTypeTraits.ConstructedGenericType) == 0)
                 compiledConstructor = plan.GetConstructor(typeof(string), typeof(int)) ?? plan.NonPublic.GetConstructor(typeof(string), typeof(int));
             if (compiledConstructor == null)
-                cachedConstructor = context.CachedType.GetCachedConstructor(typeof(string), typeof(int));
+                cachedConstructor = context.CurrentType.GetCachedConstructor(typeof(string), typeof(int));
         }
         if (compiledConstructor == null && cachedConstructor == null)
-            return null!;
+            return null;
 
         // Retrieve Name and Value properties via reflection cache
         CachedType selectedCachedType = context.CacheService.Cache.GetCachedType(selectedValue.GetType());
@@ -129,7 +130,7 @@ internal sealed class SmartEnumGenerator : IAutoFakerGenerator
             return compiledConstructor != null ? compiledConstructor.Invoke(null, name, value) : cachedConstructor!.Invoke(name, value);
         }
 
-        return null!;
+        return null;
     }
 
 

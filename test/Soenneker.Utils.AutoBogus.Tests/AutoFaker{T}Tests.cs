@@ -16,6 +16,17 @@ namespace Soenneker.Utils.AutoBogus.Tests;
 public class AutoFakerTTests
 {
     [Test]
+    public void Populate_before_generate_initializes_the_context()
+    {
+        var faker = new AutoFaker<TestClassWithSimpleProperties>();
+        var instance = new TestClassWithSimpleProperties();
+
+        faker.Populate(instance);
+
+        instance.Name.Should().NotBeNullOrEmpty();
+    }
+
+    [Test]
     public void Generate_order_should_generate()
     {
         var autoFaker = new AutoFaker<Order>();
@@ -107,7 +118,7 @@ public class AutoFakerTTests
         var autoFaker = new AutoFaker<CustomOrder>();
 
         CustomOrder order = autoFaker.Generate();
-        order.Items.Count().Should().Be(1);
+        order.Items.Should().HaveCount(1);
     }
 
     [Test]
@@ -122,7 +133,7 @@ public class AutoFakerTTests
         };
 
         CustomOrder order = autoFaker.Generate();
-        order.Items.Count().Should().Be(3);
+        order.Items.Should().HaveCount(3);
     }
 
     [Test]

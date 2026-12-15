@@ -24,5 +24,5 @@ public class Product
 
     public ICollection<DateTime> GetRevisions => Revisions;
 
-    public IReadOnlySet<int> ReadOnlySet { get; set; }
+    public IReadOnlySet<int>? ReadOnlySet { get; set; }
 }

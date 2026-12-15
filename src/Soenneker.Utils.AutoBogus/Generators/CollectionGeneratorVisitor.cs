@@ -27,12 +27,15 @@ internal sealed class CollectionGeneratorVisitor : IGeneratedGenericTypeVisitor<
 
     public IAutoFakerGenerator? Visit<TKey, TValue>(Type definition)
     {
+        // The visitor accepts arbitrary type pairs. These factories only insert keys after filtering out nulls.
+#pragma warning disable CS8714
         if (definition == typeof(Dictionary<,>) || definition == typeof(IDictionary<,>) || definition == typeof(SortedList<,>))
             return new DictionaryGenerator<TKey, TValue>();
         if (definition == typeof(ReadOnlyDictionary<,>) || definition == typeof(IReadOnlyDictionary<,>))
             return new ReadOnlyDictionaryGenerator<TKey, TValue>();
         if (definition == typeof(ImmutableDictionary<,>) || definition == typeof(IImmutableDictionary<,>))
             return new ImmutableDictionaryGenerator<TKey, TValue>();
+#pragma warning restore CS8714
         return null;
     }
 }
