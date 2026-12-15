@@ -134,8 +134,8 @@ public class AutoFakerSkipPathsTests
     /// </summary>
     private sealed class TestNestedSkipClass
     {
-        public TestSkipClass NestedObject { get; set; } = default!;
-        public string DirectProperty { get; set; } = default!;
+        public TestSkipClass NestedObject { get; set; }
+        public string DirectProperty { get; set; }
     }
 
     [Test]

@@ -40,11 +40,11 @@ internal abstract class BaseDataTableGenerator : IAutoFakerGenerator
     }
 
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
-    public static bool IsTypedDataTableType(AutoFakerContext context, CachedType cachedType, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Type? rowType) =>
+    public static bool IsTypedDataTableType(AutoFakerContext context, CachedType cachedType, out Type rowType) =>
         IsTypedDataTableType(context, cachedType, out rowType, out _);
 
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Unregistered tables use runtime base type discovery.")]
-    private static bool IsTypedDataTableType(AutoFakerContext context, CachedType cachedType, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Type? rowType, out GeneratedTypePlan? plan)
+    private static bool IsTypedDataTableType(AutoFakerContext context, CachedType cachedType, out Type rowType, out GeneratedTypePlan? plan)
     {
         plan = null;
         rowType = default;
@@ -67,7 +67,7 @@ internal abstract class BaseDataTableGenerator : IAutoFakerGenerator
         {
             if (cachedType.IsGenericType && cachedType.GetGenericTypeDefinition() == typeof(TypedTableBase<>))
             {
-                rowType = cachedType.GetGenericArguments()![0];
+                rowType = cachedType.GetGenericArguments()[0];
                 return true;
             }
 
@@ -83,7 +83,7 @@ internal abstract class BaseDataTableGenerator : IAutoFakerGenerator
 
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Runtime reflection can require generic instantiations unavailable with Native AOT. Use statically registered types and delegates instead.")]
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
-    public static bool TryCreateGenerator(AutoFakerContext context, CachedType tableType, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out BaseDataTableGenerator? generator)
+    public static bool TryCreateGenerator(AutoFakerContext context, CachedType tableType, out BaseDataTableGenerator generator)
     {
         generator = default;
 
@@ -96,9 +96,9 @@ internal abstract class BaseDataTableGenerator : IAutoFakerGenerator
                 generator = new GeneratedDataTableGenerator(constructor);
                 return true;
             }
-            Type generatorType = typeof(TypedDataTableGenerator<,>).MakeGenericType(tableType.Type ?? throw new InvalidOperationException("Missing table type."), rowType);
+            Type generatorType = typeof(TypedDataTableGenerator<,>).MakeGenericType(tableType.Type, rowType);
 
-            generator = (BaseDataTableGenerator?) Activator.CreateInstance(generatorType);
+            generator = (BaseDataTableGenerator) Activator.CreateInstance(generatorType);
         }
 
         return generator != null;
@@ -133,7 +133,7 @@ internal abstract class BaseDataTableGenerator : IAutoFakerGenerator
 
         var constrainedColumns = new Dictionary<DataColumn, ConstrainedColumnInfo>();
         var constraintHasUniqueColumns = new HashSet<ForeignKeyConstraint>();
-        var referencedRowByConstraint = new Dictionary<ForeignKeyConstraint, DataRow?>();
+        var referencedRowByConstraint = new Dictionary<ForeignKeyConstraint, DataRow>();
         var allConstraints = new List<ForeignKeyConstraint>();
 
         // Precompute unique columns once (avoids repeated UniqueConstraint enumeration)
@@ -270,7 +270,7 @@ internal abstract class BaseDataTableGenerator : IAutoFakerGenerator
         switch (Type.GetTypeCode(dataColumn.DataType))
         {
             case TypeCode.Empty:
-            case TypeCode.DBNull: return DBNull.Value;
+            case TypeCode.DBNull: return null;
             case TypeCode.Boolean: return context.Faker.Random.Bool();
             case TypeCode.Char: return context.Faker.Lorem.Letter()[0];
             case TypeCode.SByte: return context.Faker.Random.SByte();
@@ -302,7 +302,7 @@ internal abstract class BaseDataTableGenerator : IAutoFakerGenerator
                     return generated!;
 
                 Proxy proxy = GetProxy(dataColumn.DataType);
-                return proxy?.Generate(context) ?? DBNull.Value;
+                return proxy.Generate(context);
         }
     }
 

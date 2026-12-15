@@ -50,7 +50,6 @@ public sealed class AutoFaker : IAutoFaker
         }
     }
 
-    [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(Binder), nameof(CacheService))]
     public void Initialize()
     {
         CacheService ??= new CacheService(Config.ReflectionCacheOptions);

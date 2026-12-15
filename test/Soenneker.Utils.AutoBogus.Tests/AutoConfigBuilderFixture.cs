@@ -42,7 +42,7 @@ public class AutoConfigBuilderFixture
         {
             int depth = _faker.Random.Int();
 
-            _builder.WithRecursiveDepth<ITestBuilder>( depth, null!);
+            _builder.WithRecursiveDepth<ITestBuilder>( depth, null);
 
             _fakerConfig.RecursiveDepth.Should().Be(depth);
         }
@@ -57,7 +57,7 @@ public class AutoConfigBuilderFixture
         {
             int depth = _faker.Random.Int();
 
-            _builder.WithTreeDepth<ITestBuilder>(depth, null!);
+            _builder.WithTreeDepth<ITestBuilder>(depth, null);
 
             _fakerConfig.TreeDepth.Should().Be(depth);
         }
@@ -67,7 +67,7 @@ public class AutoConfigBuilderFixture
         {
             int? depth = AutoFakerDefaultConfigOptions.TreeDepth;
 
-            _builder.WithTreeDepth<ITestBuilder>(null!, null!);
+            _builder.WithTreeDepth<ITestBuilder>(null, null);
 
             _fakerConfig.TreeDepth.Should().Be(depth);
         }
@@ -87,7 +87,7 @@ public class AutoConfigBuilderFixture
                 type1
             ];
 
-            _builder.WithSkip<ITestBuilder>(type2, null!);
+            _builder.WithSkip<ITestBuilder>(type2, null);
 
             _fakerConfig.SkipTypes.Should().ContainSingle();
         }
@@ -103,7 +103,7 @@ public class AutoConfigBuilderFixture
                 type1
             ];
 
-            _builder.WithSkip<ITestBuilder>(type2, null!);
+            _builder.WithSkip<ITestBuilder>(type2, null);
 
             _fakerConfig.SkipTypes.Should().BeEquivalentTo([
                 type1,
@@ -117,7 +117,7 @@ public class AutoConfigBuilderFixture
     {
         private sealed class TestSkip
         {
-            public string Value { get; set; } = default!;
+            public string Value { get; set; }
         }
 
         [Test]
@@ -131,7 +131,7 @@ public class AutoConfigBuilderFixture
                 member
             ];
 
-            _builder.WithSkip<ITestBuilder>(type, "Value", null!);
+            _builder.WithSkip<ITestBuilder>(type, "Value", null);
 
             _fakerConfig.SkipPaths.Should().ContainSingle();
         }
@@ -146,7 +146,7 @@ public class AutoConfigBuilderFixture
             [
                 path
             ];
-            _builder.WithSkip<ITestBuilder>(type, "Value", null!);
+            _builder.WithSkip<ITestBuilder>(type, "Value", null);
 
             _fakerConfig.SkipPaths.Should().BeEquivalentTo([
                 path,
@@ -160,7 +160,7 @@ public class AutoConfigBuilderFixture
     {
         private sealed class TestSkip
         {
-            public string Value { get; set; } = default!;
+            public string Value { get; set; }
         }
 
         [Test]
@@ -173,7 +173,7 @@ public class AutoConfigBuilderFixture
                 member
             ];
 
-            _builder.WithSkip<ITestBuilder, TestSkip>("Value", null!);
+            _builder.WithSkip<ITestBuilder, TestSkip>("Value", null);
 
             _fakerConfig.SkipPaths.Should().ContainSingle();
         }
@@ -189,7 +189,7 @@ public class AutoConfigBuilderFixture
                 path
             ];
 
-            _builder.WithSkip<ITestBuilder, TestSkip>("Value", null!);
+            _builder.WithSkip<ITestBuilder, TestSkip>("Value", null);
 
             _fakerConfig.SkipPaths.Should().BeEquivalentTo([
                 path,
@@ -216,7 +216,7 @@ public class AutoConfigBuilderFixture
         [Test]
         public void Should_Not_Add_Null_Override()
         {
-            _builder.WithOverride<ITestBuilder>(null!, null!);
+            _builder.WithOverride<ITestBuilder>(null, null);
 
             _fakerConfig.Overrides.Should().BeNull();
         }
@@ -231,7 +231,7 @@ public class AutoConfigBuilderFixture
                 generatorOverride
             ];
 
-            _builder.WithOverride<ITestBuilder>(generatorOverride, null!);
+            _builder.WithOverride<ITestBuilder>(generatorOverride, null);
 
             _fakerConfig.Overrides.Should().ContainSingle();
         }
@@ -247,7 +247,7 @@ public class AutoConfigBuilderFixture
                 generatorOverride1
             ];
 
-            _builder.WithOverride<ITestBuilder>(generatorOverride2, null!);
+            _builder.WithOverride<ITestBuilder>(generatorOverride2, null);
 
             _fakerConfig.Overrides.Should().BeEquivalentTo([
                 generatorOverride1,
@@ -264,7 +264,7 @@ public class AutoConfigBuilderFixture
         {
             var args = new object[] { _faker.Random.Int(), _faker.Random.String() };
 
-            _builder.WithArgs<ITestBuilder>(args, null!);
+            _builder.WithArgs<ITestBuilder>(args, null);
 
             _builder.Args.Should().BeSameAs(args);
         }

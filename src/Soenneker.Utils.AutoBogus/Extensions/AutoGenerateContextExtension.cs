@@ -66,9 +66,9 @@ public static class AutoGenerateContextExtension
 
     /// <summary>
     /// Generates an array of instances of type <typeparamref name="TType"/>.
-    /// Items that generate as <see langword="null"/> are skipped (consistent with <c>GenerateMany&lt;TType&gt;</c>).
+    /// Items that generate as <see langword="null"/> are skipped (consistent with <see cref="GenerateMany{TType}"/>).
     /// </summary>
-    /// <returns>Generates an array of instances of type <typeparamref name="TType"/>. Items that generate as <see langword="null"/> are skipped (consistent with <c>GenerateMany&lt;TType&gt;</c>).</returns>
+    /// <returns>Generates an array of instances of type <typeparamref name="TType"/>. Items that generate as <see langword="null"/> are skipped (consistent with <see cref="GenerateMany{TType}"/>).</returns>
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Runtime reflection can require generic instantiations unavailable with Native AOT. Use statically registered types and delegates instead.")]
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
     public static TType[] GenerateArray<TType>(this AutoFakerContext context, int? count = null)

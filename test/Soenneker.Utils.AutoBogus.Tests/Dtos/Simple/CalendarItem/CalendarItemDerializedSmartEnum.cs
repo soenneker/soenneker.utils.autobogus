@@ -4,5 +4,5 @@ namespace Soenneker.Utils.AutoBogus.Tests.Dtos.Simple.CalendarItem;
 
 public class CalendarItemDerivedSmartEnum
 {
-    public DerivedDayOfWeekTypeSmartEnum DayOfWeek { get; set; } = default!;
+    public DerivedDayOfWeekTypeSmartEnum DayOfWeek { get; set; }
 }

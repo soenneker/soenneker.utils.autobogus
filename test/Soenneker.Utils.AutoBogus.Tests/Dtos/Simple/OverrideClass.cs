@@ -10,6 +10,6 @@ public sealed class OverrideClass
     }
 
     public OverrideId Id { get; }
-    public string Name { get; set; } = default!;
-    public IEnumerable<int> Amounts { get; set; } = default!;
+    public string Name { get; set; }
+    public IEnumerable<int> Amounts { get; set; }
 }

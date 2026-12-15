@@ -2,5 +2,5 @@
 
 public sealed class TestRecursiveSubClass
 {
-    public TestRecursiveClass Value { get; set; } = default!;
+    public TestRecursiveClass Value { get; set; }
 }

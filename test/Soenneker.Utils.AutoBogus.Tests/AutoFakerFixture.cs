@@ -29,7 +29,7 @@ public class AutoFakerFixture
 
             autoFaker.Configure(builder =>
             {
-                var instance = (AutoFakerConfigBuilder)builder;
+                var instance = builder as AutoFakerConfigBuilder;
                 fakerConfig = instance.AutoFakerConfig;
             });
 
@@ -53,7 +53,7 @@ public class AutoFakerFixture
     public class Generate : AutoFakerFixture
     {
         private static readonly MethodInfo _generateMany =
-            _type.GetMethod("GenerateStatic", BindingFlags.Static | BindingFlags.Public, null, [typeof(int), typeof(Action<IAutoGenerateConfigBuilder>)], null) ?? throw new MissingMethodException("GenerateStatic");
+            _type.GetMethod("GenerateStatic", BindingFlags.Static | BindingFlags.Public, null, [typeof(int), typeof(Action<IAutoGenerateConfigBuilder>)], null);
 
         private readonly AutoFaker autoFaker = new AutoFaker();
 
@@ -116,7 +116,7 @@ public class AutoFakerFixture
 
     public class Behaviors_Recursive : AutoFakerFixture
     {
-        
+        private readonly TestRecursiveClass _instance;
 
         readonly AutoFaker _autoFaker;
 
@@ -172,12 +172,12 @@ public class AutoFakerFixture
         {
             configure?.Invoke(builder);
 
-            //var instance = (AutoFakerConfigBuilder)builder;
+            //var instance = builder as AutoFakerConfigBuilder;
             //instance._autoFakerConfig.Should().NotBe(assertFakerConfig);
         };
     }
 
-    public static void AssertGenerate(Type type, MethodInfo methodInfo, AutoFaker? autoFaker, params object[] args)
+    public static void AssertGenerate(Type type, MethodInfo methodInfo, AutoFaker autoFaker, params object[] args)
     {
         MethodInfo method = methodInfo.MakeGenericMethod(type);
         object? instance = method.Invoke(autoFaker, args);
@@ -185,13 +185,13 @@ public class AutoFakerFixture
         instance.Should().BeGenerated();
     }
 
-    public static void AssertGenerateMany(Type type, MethodInfo methodInfo, AutoFaker? autoFaker, params object[] args)
+    public static void AssertGenerateMany(Type type, MethodInfo methodInfo, AutoFaker autoFaker, params object[] args)
     {
         int count = AutoFakerDefaultConfigOptions.RepeatCount;
         MethodInfo method = methodInfo.MakeGenericMethod(type);
         var instances = method.Invoke(autoFaker, args) as ICollection;
 
-        instances!.Count.Should().Be(count);
+        instances.Count.Should().Be(count);
 
         foreach (object? instance in instances)
         {

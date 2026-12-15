@@ -2,5 +2,5 @@
 
 public class TestClassWithWeakReference
 {
-    public System.WeakReference WeakReference { get; set; } = default!;
+    public System.WeakReference WeakReference { get; set; }
 }

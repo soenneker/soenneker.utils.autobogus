@@ -7,7 +7,7 @@ namespace Soenneker.Utils.AutoBogus.Tests.Dtos;
 /// </summary>
 internal sealed class TestSkipClass
 {
-    public string StringProperty { get; set; } = default!;
+    public string StringProperty { get; set; }
     public int IntProperty { get; set; }
     public DateTime DateTimeProperty { get; set; }
     public bool BoolProperty { get; set; }

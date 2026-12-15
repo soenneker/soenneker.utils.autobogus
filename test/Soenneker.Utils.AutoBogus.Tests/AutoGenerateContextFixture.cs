@@ -13,7 +13,7 @@ public class AutoGenerateContextFixture
     private readonly Faker _faker;
     private readonly HashSet<string> _ruleSets;
     private readonly AutoFakerConfig _fakerConfig;
-    private AutoFakerContext _context = null!;
+    private AutoFakerContext _context;
 
     public AutoGenerateContextFixture()
     {
@@ -65,13 +65,12 @@ public class AutoGenerateContextFixture
         public void Should_Not_Generate_Duplicates_If_Unique()
         {
             int first = _value;
-            int current = first;
             int second = _faker.Random.Int();
 
             List<int>? items = AutoGenerateContextExtension.GenerateMany(_context, 2, true, 1, () =>
             {
-                int item = current;
-                current = second;
+                int item = _value;
+                _value = second;
 
                 return item;
             });

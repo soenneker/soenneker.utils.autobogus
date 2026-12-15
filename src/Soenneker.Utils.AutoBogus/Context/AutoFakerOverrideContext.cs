@@ -12,7 +12,7 @@ public sealed class AutoFakerOverrideContext
     /// <summary>
     /// The instance generated during the override.
     /// </summary>
-    public object? Instance { get; set; }
+    public object Instance { get; set; }
 
     /// <summary>
     /// The type associated with the current generate request.
@@ -22,12 +22,12 @@ public sealed class AutoFakerOverrideContext
     /// <summary>
     /// The name associated with the current generate request.
     /// </summary>
-    public string? GenerateName { get; }
+    public string GenerateName { get; }
 
     /// <summary>
     /// Will be null when using AutoFaker{T}, but don't want to warn on it.
     /// </summary>
-    public AutoFaker? AutoFaker { get; }
+    public AutoFaker AutoFaker { get; }
 
     /// <summary>
     /// The underlying <see cref="Bogus.Faker"/> instance used to generate random values.
@@ -42,7 +42,7 @@ public sealed class AutoFakerOverrideContext
     internal AutoFakerOverrideContext(AutoFakerContext generateContext)
     {
         AutoFaker = generateContext.AutoFaker;
-        GenerateType = generateContext.CurrentType;
+        GenerateType = generateContext.CachedType;
         GenerateName = generateContext.GenerateName;
         Faker = generateContext.Faker;
         RuleSets = generateContext.RuleSets;

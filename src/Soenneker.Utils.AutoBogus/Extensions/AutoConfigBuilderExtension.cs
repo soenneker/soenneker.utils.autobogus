@@ -58,7 +58,7 @@ public static class AutoConfigBuilderExtension
     /// <returns>The current configuration builder instance.</returns>
     public static IAutoFakerDefaultConfigBuilder WithSkip<TType>(this IAutoFakerDefaultConfigBuilder builder, Expression<Func<TType, object>> member)
     {
-        string memberName = GetMemberName(member) ?? throw new ArgumentException("Expected a member access expression.", nameof(member));
+        string? memberName = GetMemberName(member);
         return builder.WithSkip<TType>(memberName);
     }
 
@@ -71,7 +71,7 @@ public static class AutoConfigBuilderExtension
     /// <returns>The current configuration builder instance.</returns>
     public static IAutoGenerateConfigBuilder WithSkip<TType>(this IAutoGenerateConfigBuilder builder, Expression<Func<TType, object>> member)
     {
-        string memberName = GetMemberName(member) ?? throw new ArgumentException("Expected a member access expression.", nameof(member));
+        string? memberName = GetMemberName(member);
         return builder.WithSkip<TType>(memberName);
     }
 
@@ -84,7 +84,7 @@ public static class AutoConfigBuilderExtension
     /// <returns>The current configuration builder instance.</returns>
     public static IAutoFakerConfigBuilder WithSkip<TType>(this IAutoFakerConfigBuilder builder, Expression<Func<TType, object>> member)
     {
-        string memberName = GetMemberName(member) ?? throw new ArgumentException("Expected a member access expression.", nameof(member));
+        string? memberName = GetMemberName(member);
         return builder.WithSkip<TType>(memberName);
     }
 
@@ -142,7 +142,7 @@ public static class AutoConfigBuilderExtension
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
     public static IAutoFakerDefaultConfigBuilder WithOverride<TType, TValue>(this IAutoFakerDefaultConfigBuilder builder, Expression<Func<TType, object>> member, Func<AutoFakerOverrideContext, TValue> generator)
     {
-        string memberName = GetMemberName(member) ?? throw new ArgumentException("Expected a member access expression.", nameof(member));
+        string? memberName = GetMemberName(member);
         var generatorOverride = new AutoFakerGeneratorMemberOverride<TType, TValue>(memberName, generator);
 
         return builder.WithOverride(generatorOverride);
@@ -160,7 +160,7 @@ public static class AutoConfigBuilderExtension
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
     public static IAutoGenerateConfigBuilder WithOverride<TType, TValue>(this IAutoGenerateConfigBuilder builder, Expression<Func<TType, object>> member, Func<AutoFakerOverrideContext, TValue> generator)
     {
-        string memberName = GetMemberName(member) ?? throw new ArgumentException("Expected a member access expression.", nameof(member));
+        string? memberName = GetMemberName(member);
         var generatorOverride = new AutoFakerGeneratorMemberOverride<TType, TValue>(memberName, generator);
 
         return builder.WithOverride(generatorOverride);
@@ -178,7 +178,7 @@ public static class AutoConfigBuilderExtension
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
     public static IAutoFakerConfigBuilder WithOverride<TType, TValue>(this IAutoFakerConfigBuilder builder, Expression<Func<TType, object>> member, Func<AutoFakerOverrideContext, TValue> generator)
     {
-        string memberName = GetMemberName(member) ?? throw new ArgumentException("Expected a member access expression.", nameof(member));
+        string? memberName = GetMemberName(member);
         var generatorOverride = new AutoFakerGeneratorMemberOverride<TType, TValue>(memberName, generator);
 
         return builder.WithOverride(generatorOverride);
@@ -189,7 +189,7 @@ public static class AutoConfigBuilderExtension
         if (member == null)
             return null;
 
-        MemberExpression? expression;
+        MemberExpression expression;
 
         if (member.Body is UnaryExpression unary)
         {

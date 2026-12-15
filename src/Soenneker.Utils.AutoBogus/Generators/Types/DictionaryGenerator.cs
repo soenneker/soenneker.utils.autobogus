@@ -8,7 +8,7 @@ using Soenneker.Reflection.Cache.Types;
 namespace Soenneker.Utils.AutoBogus.Generators.Types;
 
 /// <inheritdoc cref="IAutoFakerGenerator" />
-internal sealed class DictionaryGenerator<TKey, TValue> : IAutoFakerGenerator where TKey : notnull
+internal sealed class DictionaryGenerator<TKey, TValue> : IAutoFakerGenerator
 {
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Automatic test data generation discovers arbitrary constructors and members at runtime.")]
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Automatic test data generation constructs generic generators at runtime.")]
@@ -21,7 +21,7 @@ internal sealed class DictionaryGenerator<TKey, TValue> : IAutoFakerGenerator wh
 
         // Create instance (prefer exact Dictionary<,> for fast path + pre-sizing)
         IDictionary<TKey, TValue> items;
-        CachedType? ct = context.CurrentType;
+        CachedType? ct = context.CachedType;
 
         bool isExactBclDict = ct.Type == typeof(Dictionary<TKey, TValue>);
 
@@ -29,7 +29,7 @@ internal sealed class DictionaryGenerator<TKey, TValue> : IAutoFakerGenerator wh
         {
             try
             {
-                items = (IDictionary<TKey, TValue>?)ct.CreateInstance() ?? throw new System.InvalidOperationException("Could not construct the requested type.");
+                items = (IDictionary<TKey, TValue>)ct.CreateInstance();
             }
             catch
             {

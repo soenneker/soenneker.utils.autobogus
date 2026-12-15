@@ -6,7 +6,7 @@ public class ParametersByRefFixture
 {
     private class TestId
     {
-        public string Value { get; set; } = default!;
+        public string Value { get; set; }
     }
 
     private sealed class TestClass

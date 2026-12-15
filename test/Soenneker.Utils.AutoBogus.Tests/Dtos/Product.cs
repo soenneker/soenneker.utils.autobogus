@@ -9,10 +9,10 @@ public class Product<TId>
         Code = new ProductCode();
     }
 
-    public TId Id { get; set; } = default!;
+    public TId Id { get; set; }
     public ProductCode Code { get; }
-    public string Name { get; set; } = default!;
-    public Product<TId> Parent { get; set; } = default!;
+    public string Name { get; set; }
+    public Product<TId> Parent { get; set; }
 
     protected ICollection<string> Notes { get; } = new List<string>();
 }

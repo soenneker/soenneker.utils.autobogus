@@ -29,10 +29,10 @@ public class TypeExtensionTests
     {
         var cacheService = new CacheService();
         CachedType derivedType = cacheService.Cache.GetCachedType(typeof(DerivedReadOnlyDictionary));
-        List<CachedType> interfaces = derivedType.GetCachedInterfaces()!.ToList();
+        List<CachedType> interfaces = derivedType.GetCachedInterfaces().ToList();
 
         (CachedType?, GenericCollectionType?) result = interfaces.GetTypeOfGenericCollectionFromInterfaceTypes();
-        result.Item1!.Type.Should().Be(typeof(IDictionary<string, object>));
+        result.Item1.Type.Should().Be(typeof(IDictionary<string, object>));
         result.Item2.Should().Be(GenericCollectionType.Dictionary);
     }
 
@@ -41,10 +41,10 @@ public class TypeExtensionTests
     {
         var cacheService = new CacheService();
         CachedType derivedType = cacheService.Cache.GetCachedType(typeof(DerivedDictionary));
-        List<CachedType> interfaces = derivedType.GetCachedInterfaces()!.ToList();
+        List<CachedType> interfaces = derivedType.GetCachedInterfaces().ToList();
 
         (CachedType?, GenericCollectionType?) result = interfaces.GetTypeOfGenericCollectionFromInterfaceTypes();
-        result.Item1!.Type.Should().Be(typeof(IDictionary<string,object>));
+        result.Item1.Type.Should().Be(typeof(IDictionary<string,object>));
         result.Item2.Should().Be(GenericCollectionType.Dictionary);
     }
 
@@ -54,10 +54,10 @@ public class TypeExtensionTests
         var cacheService = new CacheService();
         CachedType derivedType = cacheService.Cache.GetCachedType(typeof(DoubleDerivedDictionary));
 
-        List <CachedType> interfaces = derivedType.GetCachedInterfaces()!.ToList();
+        List <CachedType> interfaces = derivedType.GetCachedInterfaces().ToList();
 
         (CachedType?, GenericCollectionType?) result = interfaces.GetTypeOfGenericCollectionFromInterfaceTypes();
-        result.Item1!.Type.Should().Be(typeof(IDictionary<string, object>));
+        result.Item1.Type.Should().Be(typeof(IDictionary<string, object>));
         result.Item2.Should().Be(GenericCollectionType.Dictionary);
     }
 

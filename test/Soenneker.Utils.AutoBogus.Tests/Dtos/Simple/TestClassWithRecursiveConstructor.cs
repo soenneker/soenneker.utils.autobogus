@@ -5,7 +5,7 @@ internal class TestClassWithRecursiveConstructor
     public string? Name { get; set; }
     public int Age { get; set; }
 
-    public TestClassWithRecursiveConstructor? Child { get; set; }
+    public TestClassWithRecursiveConstructor Child { get; set; }
 
     public TestClassWithRecursiveConstructor(string? name, int age, TestClassWithRecursiveConstructor? child)
     {

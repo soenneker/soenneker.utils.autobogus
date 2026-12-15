@@ -16,7 +16,7 @@ internal sealed class WeakReferenceGenerator<TType> : IAutoFakerGenerator where 
 
         try
         {
-            var obj = new WeakReference<TType>(generated!);
+            var obj = new WeakReference<TType>(generated);
             return obj;
         }
         catch (Exception)

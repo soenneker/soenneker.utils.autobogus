@@ -2,5 +2,5 @@
 
 public sealed class ProductCode
 {
-    public string SerialNumber { get; set; } = default!;
+    public string SerialNumber { get; set; }
 }

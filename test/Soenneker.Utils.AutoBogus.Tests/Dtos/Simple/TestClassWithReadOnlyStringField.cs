@@ -2,5 +2,5 @@
 
 internal class TestClassWithReadOnlyStringField
 {
-    public readonly string _string = default!;
+    public readonly string _string;
 }

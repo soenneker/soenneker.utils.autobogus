@@ -4,5 +4,5 @@ namespace Soenneker.Utils.AutoBogus.Tests.Dtos.Simple;
 
 public class TestClassIReadOnlyCollection
 {
-    public IReadOnlyCollection<int> Ints { get; set; } = default!;
+    public IReadOnlyCollection<int> Ints { get; set; }
 }

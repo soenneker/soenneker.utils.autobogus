@@ -23,7 +23,7 @@ public static class AutoFakerGeneratorFactory
     {
         // Attempt to get a cached generator first
         GeneratorService generatorService = context.Binder.GeneratorService;
-        CachedType cachedType = context.CurrentType;
+        CachedType? cachedType = context.CachedType;
 
         IAutoFakerGenerator? cachedGenerator = generatorService.GetGenerator(cachedType);
 
@@ -65,7 +65,7 @@ public static class AutoFakerGeneratorFactory
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
     internal static IAutoFakerGenerator CreateGenerator(AutoFakerContext context)
     {
-        CachedType cachedType = context.CurrentType;
+        CachedType? cachedType = context.CachedType;
 
         IAutoFakerGenerator? fundamentalGenerator = context.Binder.GeneratorService.GetFundamentalGenerator(cachedType);
 
@@ -75,7 +75,7 @@ public static class AutoFakerGeneratorFactory
         // Need check if the type is an in/out parameter and adjusted accordingly
         if (cachedType.IsByRef)
         {
-            cachedType = cachedType.GetCachedElementType() ?? throw new System.InvalidOperationException("Missing element type.");
+            cachedType = cachedType.GetCachedElementType();
         }
 
         var modelType = context.CacheService.UsesDefaultOptions ? cachedType.Type : null;
@@ -94,7 +94,7 @@ public static class AutoFakerGeneratorFactory
         {
             if (plan?.TryVisitElementType(ArrayGeneratorVisitor.Instance, out var array) == true)
                 return array;
-            cachedType = cachedType.GetCachedElementType() ?? throw new System.InvalidOperationException("Missing element type.");
+            cachedType = cachedType.GetCachedElementType();
             return CreateGenericGenerator(CachedTypeService.ArrayGenerator.Value, cachedType);
         }
 
@@ -232,7 +232,7 @@ public static class AutoFakerGeneratorFactory
         if (cachedType.IsSmartEnum)
         {
             var enumPlan = plan ?? (cachedType.Type is { } type ? GeneratedReflection.GetPlan(type) : null);
-            if (enumPlan != null && ReferenceEquals(context.CurrentType, cachedType))
+            if (enumPlan != null && ReferenceEquals(context.CachedType, cachedType))
             {
                 System.Type? listOwner = null;
                 System.Func<object?>? getter = null;
@@ -257,7 +257,7 @@ public static class AutoFakerGeneratorFactory
     private static IAutoFakerGenerator CreateGenericGenerator(CachedType genericTypeDefinition, CachedType arg1)
     {
         CachedType closed = genericTypeDefinition.MakeCachedGenericType(arg1)!;
-        return (IAutoFakerGenerator?)closed.CreateInstance() ?? throw new System.InvalidOperationException("Could not construct the requested type.");
+        return (IAutoFakerGenerator)closed.CreateInstance();
     }
 
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Runtime reflection can require generic instantiations unavailable with Native AOT. Use statically registered types and delegates instead.")]
@@ -265,7 +265,7 @@ public static class AutoFakerGeneratorFactory
     private static IAutoFakerGenerator CreateGenericGenerator(CachedType genericTypeDefinition, CachedType arg1, CachedType arg2)
     {
         CachedType closed = genericTypeDefinition.MakeCachedGenericType(arg1, arg2)!;
-        return (IAutoFakerGenerator?)closed.CreateInstance() ?? throw new System.InvalidOperationException("Could not construct the requested type.");
+        return (IAutoFakerGenerator)closed.CreateInstance();
     }
 
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Runtime reflection can require generic instantiations unavailable with Native AOT. Use statically registered types and delegates instead.")]
@@ -273,7 +273,7 @@ public static class AutoFakerGeneratorFactory
     private static IAutoFakerGenerator CreateGenericGenerator(CachedType genericTypeDefinition, CachedType arg1, CachedType arg2, CachedType arg3)
     {
         CachedType closed = genericTypeDefinition.MakeCachedGenericType(arg1, arg2, arg3)!;
-        return (IAutoFakerGenerator?) closed.CreateInstance() ?? throw new System.InvalidOperationException("Could not construct the requested type.");
+        return (IAutoFakerGenerator) closed.CreateInstance();
     }
 
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Runtime reflection can require generic instantiations unavailable with Native AOT. Use statically registered types and delegates instead.")]
@@ -281,7 +281,7 @@ public static class AutoFakerGeneratorFactory
     private static IAutoFakerGenerator CreateGenericGenerator(CachedType genericTypeDefinition, CachedType arg1, CachedType arg2, CachedType arg3, CachedType arg4)
     {
         CachedType closed = genericTypeDefinition.MakeCachedGenericType(arg1, arg2, arg3, arg4)!;
-        return (IAutoFakerGenerator?) closed.CreateInstance() ?? throw new System.InvalidOperationException("Could not construct the requested type.");
+        return (IAutoFakerGenerator) closed.CreateInstance();
     }
 
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Runtime reflection can require generic instantiations unavailable with Native AOT. Use statically registered types and delegates instead.")]
@@ -289,6 +289,6 @@ public static class AutoFakerGeneratorFactory
     private static IAutoFakerGenerator CreateGenericGenerator(CachedType genericTypeDefinition, params CachedType[] genericTypes)
     {
         CachedType closed = genericTypeDefinition.MakeCachedGenericType(genericTypes)!;
-        return (IAutoFakerGenerator?)closed.CreateInstance() ?? throw new System.InvalidOperationException("Could not construct the requested type.");
+        return (IAutoFakerGenerator)closed.CreateInstance();
     }
 }

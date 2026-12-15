@@ -15,13 +15,13 @@ public sealed class Order
 
     public Status Status { get; set; }
 
-    public DiscountBase[] Discounts { get; set; } = default!;
+    public DiscountBase[] Discounts { get; set; }
 
-    public IEnumerable<OrderItem> Items { get; set; } = default!;
+    public IEnumerable<OrderItem> Items { get; set; }
 
     public DateTimeOffset DateCreated { get; set; }
 
-    public ICollection<string> Comments { get; set; } = default!;
+    public ICollection<string> Comments { get; set; }
 
     public Order(int id, ICalculator calculator)
     {

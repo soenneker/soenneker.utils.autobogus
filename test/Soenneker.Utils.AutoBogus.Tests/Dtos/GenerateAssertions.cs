@@ -14,7 +14,8 @@ namespace Soenneker.Utils.AutoBogus.Tests.Dtos;
 
 public sealed class GenerateAssertions : ReferenceTypeAssertions<object, GenerateAssertions>
 {
-    private IDictionary<Func<Type, bool>, Func<string?, Type, object?, string?>> Assertions = new Dictionary<Func<Type, bool>, Func<string?, Type, object?, string?>>();
+    private MethodInfo DefaultValueFactory;
+    private IDictionary<Func<Type, bool>, Func<string, Type, object, string>> Assertions = new Dictionary<Func<Type, bool>, Func<string, Type, object, string>>();
 
     private AssertionChain AssertionChain { get; set; }
 
@@ -22,7 +23,11 @@ public sealed class GenerateAssertions : ReferenceTypeAssertions<object, Generat
 
     internal GenerateAssertions(object subject, AssertionChain assertionChain) : base(subject, assertionChain)
     {
+        Type type = GetType();
+
         AssertionChain = assertionChain;
+
+        DefaultValueFactory = type.GetMethod("GetDefaultValue", BindingFlags.Instance | BindingFlags.NonPublic);
 
         // Add the assertions to type mappings
         Assertions.Add(IsBool, AssertBool);
@@ -56,7 +61,7 @@ public sealed class GenerateAssertions : ReferenceTypeAssertions<object, Generat
     public AndConstraint<object> BeGenerated()
     {
         Type type = Subject.GetType();
-        Func<string?, Type, object?, string?> assertion = GetAssertion(type);
+        Func<string, Type, object, string> assertion = GetAssertion(type);
 
        // Scope = Execute.Assertion;
 
@@ -107,7 +112,7 @@ public sealed class GenerateAssertions : ReferenceTypeAssertions<object, Generat
     private AndConstraint<object> AssertSubject()
     {
         Type type = Subject.GetType();
-        Func<string?, Type, object?, string?> assertion = GetAssertion(type);
+        Func<string, Type, object, string> assertion = GetAssertion(type);
 
         //Scope = Execute.Assertion;
 
@@ -116,14 +121,14 @@ public sealed class GenerateAssertions : ReferenceTypeAssertions<object, Generat
         return new AndConstraint<object>(Subject);
     }
 
-    private string? AssertType(string? path, Type type, object? instance)
+    private string AssertType(string path, Type type, object instance)
     {
         // Iterate the members for the instance and assert their values
         IEnumerable<MemberInfo> members = GetMemberInfos(type);
 
         foreach (MemberInfo? member in members)
         {
-            AssertMember(path ?? string.Empty, member, instance ?? throw new InvalidOperationException("Missing instance."));
+            AssertMember(path, member, instance);
         }
 
         return null;
@@ -131,10 +136,11 @@ public sealed class GenerateAssertions : ReferenceTypeAssertions<object, Generat
 
     private void AssertDefaultValue(MemberInfo memberInfo)
     {
-        ExtractMemberInfo(memberInfo, out Type memberType, out Func<object, object?> memberGetter);
+        ExtractMemberInfo(memberInfo, out Type memberType, out Func<object, object> memberGetter);
 
         // Resolve the default value for the current member type and check it matches
-        object? defaultValue = memberType.IsValueType ? Array.CreateInstance(memberType, 1).GetValue(0) : null;
+        MethodInfo factory = DefaultValueFactory.MakeGenericMethod(memberType);
+        object? defaultValue = factory.Invoke(this, []);
         object? value = memberGetter.Invoke(Subject);
         bool equal = value == null && defaultValue == null;
 
@@ -147,7 +153,7 @@ public sealed class GenerateAssertions : ReferenceTypeAssertions<object, Generat
             }
             else
             {
-                equal = Equals(defaultValue, value);
+                equal = defaultValue.Equals(value);
             }
         }
 
@@ -188,44 +194,44 @@ public sealed class GenerateAssertions : ReferenceTypeAssertions<object, Generat
     private static bool IsAbstract(Type type) => type.IsAbstract();
     private static bool IsInterface(Type type) => type.IsInterface();
 
-    private static string? AssertBool(string? path, Type type, object? value) => value != null && bool.TryParse(value.ToString(), out bool result) ? null : GetAssertionMessage(path, type, value);
-    private static string? AssertByte(string? path, Type type, object? value) => value != null && byte.TryParse(value.ToString(), out byte result) ? null : GetAssertionMessage(path, type, value);
-    private static string? AssertChar(string? path, Type type, object? value) => value != null && char.TryParse(value.ToString(), out char result) && result != '\0' ? null : GetAssertionMessage(path, type, value);
-    private static string? AssertDateTime(string? path, Type type, object? value) => value != null && DateTime.TryParse(value.ToString(), out DateTime result) && result != default ? null : GetAssertionMessage(path, type, value);
-    private static string? AssertDateTimeOffset(string? path, Type type, object? value) => value != null && DateTimeOffset.TryParse(value.ToString(), out DateTimeOffset result) && result != default ? null : GetAssertionMessage(path, type, value);
-    private static string? AssertDateOnly(string? path, Type type, object? value) => value != null && DateOnly.TryParse(value.ToString(), out DateOnly result) && result != default ? null : GetAssertionMessage(path, type, value);
-    private static string? AssertTimeOnly(string? path, Type type, object? value) => value != null && TimeOnly.TryParse(value.ToString(), out TimeOnly result) && result != default ? null : GetAssertionMessage(path, type, value);
-    private static string? AssertDecimal(string? path, Type type, object? value) => value != null && decimal.TryParse(value.ToString(), out decimal result) && result != 0 ? null : GetAssertionMessage(path, type, value);
-    private static string? AssertDouble(string? path, Type type, object? value) => value != null && double.TryParse(value.ToString(), out double result) && result != 0 ? null : GetAssertionMessage(path, type, value);
-    private static string? AssertFloat(string? path, Type type, object? value) => value != null && float.TryParse(value.ToString(), out float result) && result != 0 ? null : GetAssertionMessage(path, type, value);
-    private static string? AssertGuid(string? path, Type type, object? value) => value != null && Guid.TryParse(value.ToString(), out Guid result) && result != Guid.Empty ? null : GetAssertionMessage(path, type, value);
-    private static string? AssertInt(string? path, Type type, object? value) => value != null && int.TryParse(value.ToString(), out int result) && result != 0 ? null : GetAssertionMessage(path, type, value);
-    private static string? AssertIPAddress(string? path, Type type, object? value) => value != null && IPAddress.TryParse(value.ToString(), out IPAddress? result) && result != null ? null : GetAssertionMessage(path, type, value);
-    private static string? AssertLong(string? path, Type type, object? value) => value != null && long.TryParse(value.ToString(), out long result) && result != 0 ? null : GetAssertionMessage(path, type, value);
-    private static string? AssertSByte(string? path, Type type, object? value) => value != null && sbyte.TryParse(value.ToString(), out sbyte result) ? null : GetAssertionMessage(path, type, value);
-    private static string? AssertShort(string? path, Type type, object? value) => value != null && short.TryParse(value.ToString(), out short result) && result != 0 ? null : GetAssertionMessage(path, type, value);
-    private static string? AssertUInt(string? path, Type type, object? value) => value != null && uint.TryParse(value.ToString(), out uint result) && result != 0 ? null : GetAssertionMessage(path, type, value);
-    private static string? AssertULong(string? path, Type type, object? value) => value != null && ulong.TryParse(value.ToString(), out ulong result) && result != 0 ? null : GetAssertionMessage(path, type, value);
-    private static string? AssertUri(string? path, Type type, object? value) => value != null && Uri.IsWellFormedUriString(value.ToString(), UriKind.RelativeOrAbsolute) ? null : GetAssertionMessage(path, type, value);
-    private static string? AssertUShort(string? path, Type type, object? value) => value != null && ushort.TryParse(value.ToString(), out ushort result) && result != 0 ? null : GetAssertionMessage(path, type, value);
-    private static string? AssertEnum(string? path, Type type, object? value) => value != null && Enum.IsDefined(type, value) ? null : GetAssertionMessage(path, type, value);
-    private static string? AssertNull(string? path, Type type, object? value) => value == null ? null : $"Expected value to be null for '{path}'.";
+    private static string AssertBool(string path, Type type, object value) => value != null && bool.TryParse(value.ToString(), out bool result) ? null : GetAssertionMessage(path, type, value);
+    private static string AssertByte(string path, Type type, object value) => value != null && byte.TryParse(value.ToString(), out byte result) ? null : GetAssertionMessage(path, type, value);
+    private static string AssertChar(string path, Type type, object value) => value != null && char.TryParse(value.ToString(), out char result) && result != '\0' ? null : GetAssertionMessage(path, type, value);
+    private static string AssertDateTime(string path, Type type, object value) => value != null && DateTime.TryParse(value.ToString(), out DateTime result) && result != default ? null : GetAssertionMessage(path, type, value);
+    private static string AssertDateTimeOffset(string path, Type type, object value) => value != null && DateTimeOffset.TryParse(value.ToString(), out DateTimeOffset result) && result != default ? null : GetAssertionMessage(path, type, value);
+    private static string AssertDateOnly(string path, Type type, object value) => value != null && DateOnly.TryParse(value.ToString(), out DateOnly result) && result != default ? null : GetAssertionMessage(path, type, value);
+    private static string AssertTimeOnly(string path, Type type, object value) => value != null && TimeOnly.TryParse(value.ToString(), out TimeOnly result) && result != default ? null : GetAssertionMessage(path, type, value);
+    private static string AssertDecimal(string path, Type type, object value) => value != null && decimal.TryParse(value.ToString(), out decimal result) && result != 0 ? null : GetAssertionMessage(path, type, value);
+    private static string AssertDouble(string path, Type type, object value) => value != null && double.TryParse(value.ToString(), out double result) && result != 0 ? null : GetAssertionMessage(path, type, value);
+    private static string AssertFloat(string path, Type type, object value) => value != null && float.TryParse(value.ToString(), out float result) && result != 0 ? null : GetAssertionMessage(path, type, value);
+    private static string AssertGuid(string path, Type type, object value) => value != null && Guid.TryParse(value.ToString(), out Guid result) && result != Guid.Empty ? null : GetAssertionMessage(path, type, value);
+    private static string AssertInt(string path, Type type, object value) => value != null && int.TryParse(value.ToString(), out int result) && result != 0 ? null : GetAssertionMessage(path, type, value);
+    private static string AssertIPAddress(string path, Type type, object value) => value != null && IPAddress.TryParse(value.ToString(), out IPAddress result) && result != null ? null : GetAssertionMessage(path, type, value);
+    private static string AssertLong(string path, Type type, object value) => value != null && long.TryParse(value.ToString(), out long result) && result != 0 ? null : GetAssertionMessage(path, type, value);
+    private static string AssertSByte(string path, Type type, object value) => value != null && sbyte.TryParse(value.ToString(), out sbyte result) ? null : GetAssertionMessage(path, type, value);
+    private static string AssertShort(string path, Type type, object value) => value != null && short.TryParse(value.ToString(), out short result) && result != 0 ? null : GetAssertionMessage(path, type, value);
+    private static string AssertUInt(string path, Type type, object value) => value != null && uint.TryParse(value.ToString(), out uint result) && result != 0 ? null : GetAssertionMessage(path, type, value);
+    private static string AssertULong(string path, Type type, object value) => value != null && ulong.TryParse(value.ToString(), out ulong result) && result != 0 ? null : GetAssertionMessage(path, type, value);
+    private static string AssertUri(string path, Type type, object value) => value != null && Uri.IsWellFormedUriString(value.ToString(), UriKind.RelativeOrAbsolute) ? null : GetAssertionMessage(path, type, value);
+    private static string AssertUShort(string path, Type type, object value) => value != null && ushort.TryParse(value.ToString(), out ushort result) && result != 0 ? null : GetAssertionMessage(path, type, value);
+    private static string AssertEnum(string path, Type type, object value) => value != null && Enum.IsDefined(type, value) ? null : GetAssertionMessage(path, type, value);
+    private static string AssertNull(string path, Type type, object value) => value == null ? null : $"Expected value to be null for '{path}'.";
 
-    private static string? AssertString(string? path, Type type, object? value)
+    private static string AssertString(string path, Type type, object value)
     {
         var str = value?.ToString();
         return string.IsNullOrWhiteSpace(str) ? GetAssertionMessage(path, type, value) : null ;
     }
 
-    private string? AssertNullable(string? path, Type type, object? value)
+    private string AssertNullable(string path, Type type, object value)
     {
         Type genericType = type.GenericTypeArguments.Single();
-        Func<string?, Type, object?, string?> assertion = GetAssertion(genericType);
+        Func<string, Type, object, string> assertion = GetAssertion(genericType);
 
         return assertion.Invoke(path, genericType, value);
     }
 
-    private static string? AssertMock(string? path, Type type, object? value)
+    private static string AssertMock(string path, Type type, object value)
     {
         if (value == null)
         {
@@ -237,13 +243,13 @@ public sealed class GenerateAssertions : ReferenceTypeAssertions<object, Generat
         return type.IsAssignableFrom(valueType) ? null : GetAssertionMessage(path, type, value, valueType);
     }
 
-    private string? AssertArray(string? path, Type type, object? value)
+    private string AssertArray(string path, Type type, object value)
     {
-        Type? itemType = type.GetElementType() ?? throw new InvalidOperationException("Expected array type.");
+        Type? itemType = type.GetElementType();
         return AssertItems(path, itemType, value as Array);
     }
 
-    private string? AssertDictionary(string? path, Type type, object? value)
+    private string AssertDictionary(string path, Type type, object value)
     {
         Type[] genericTypes = type.GetGenericArguments();
         Type keyType = genericTypes.ElementAt(0);
@@ -266,7 +272,7 @@ public sealed class GenerateAssertions : ReferenceTypeAssertions<object, Generat
         return keysMessage;      
     }
 
-    private string? AssertEnumerable(string? path, Type type, object? value)
+    private string AssertEnumerable(string path, Type type, object value)
     {
         Type[] genericTypes = type.GetGenericArguments();
         Type itemType = genericTypes.Single();
@@ -274,7 +280,7 @@ public sealed class GenerateAssertions : ReferenceTypeAssertions<object, Generat
         return AssertItems(path, itemType, value as IEnumerable);
     }
 
-    private string? AssertItems(string? path, Type type, IEnumerable? items, string? elementType = null, string? suffix = null)
+    private string AssertItems(string path, Type type, IEnumerable items, string elementType = null, string suffix = null)
     {
         // Check the list of items is not null
         if (items == null)
@@ -295,7 +301,7 @@ public sealed class GenerateAssertions : ReferenceTypeAssertions<object, Generat
         {
             // If we have any items, check each of them 
             var index = 0;
-            Func<string?, Type, object?, string?> assertion = GetAssertion(type);
+            Func<string, Type, object, string> assertion = GetAssertion(type);
 
             foreach (object? item in items)
             {
@@ -324,14 +330,14 @@ public sealed class GenerateAssertions : ReferenceTypeAssertions<object, Generat
 
     private void AssertMember(string path, MemberInfo memberInfo, object instance)
     {
-        ExtractMemberInfo(memberInfo, out Type memberType, out Func<object, object?> memberGetter);
+        ExtractMemberInfo(memberInfo, out Type memberType, out Func<object, object> memberGetter);
 
         // Create a trace path for the current member
         path = string.Concat(path, ".", memberInfo.Name);
 
         // Resolve the assertion and value for the member type      
-        object? value = memberGetter.Invoke(instance);
-        Func<string?, Type, object?, string?> assertion = GetAssertion(memberType);
+        object value = memberGetter.Invoke(instance);
+        Func<string, Type, object, string> assertion = GetAssertion(memberType);
         string? message = assertion.Invoke(path, memberType, value);
 
         // Register an assertion for each member
@@ -341,7 +347,7 @@ public sealed class GenerateAssertions : ReferenceTypeAssertions<object, Generat
             .Then;
     }
 
-    private static string GetAssertionMessage(string? path, Type type, object? value, Type? wrongType = null)
+    private static string GetAssertionMessage(string path, Type type, object value, Type? wrongType = null)
     {
         if (wrongType != null)
         {
@@ -355,9 +361,9 @@ public sealed class GenerateAssertions : ReferenceTypeAssertions<object, Generat
             : $"Excepted a value of type '{type.FullName}' for '{path}' -> {value ?? "?"}.";
     }
 
-    private Func<string?, Type, object?, string?> GetAssertion(Type type)
+    private Func<string, Type, object, string> GetAssertion(Type type)
     {
-        Func<string?, Type, object?, string?>? assertion = (from k in Assertions.Keys
+        Func<string, Type, object, string>? assertion = (from k in Assertions.Keys
             where k.Invoke(type)
             select Assertions[k]).FirstOrDefault();
 
@@ -388,23 +394,25 @@ public sealed class GenerateAssertions : ReferenceTypeAssertions<object, Generat
         return baseType.IsAssignableFrom(type);
     }
 
-    private static void ExtractMemberInfo(MemberInfo member, out Type memberType, out Func<object, object?> memberGetter)
+    private static void ExtractMemberInfo(MemberInfo member, out Type memberType, out Func<object, object> memberGetter)
     {
+        memberType = null;
+        memberGetter = null;
 
         // Extract the member type and getter action
-        if (member is FieldInfo fieldInfo)
+        if (member.IsField())
         {
+            var fieldInfo = member as FieldInfo;
 
             memberType = fieldInfo.FieldType;
             memberGetter = fieldInfo.GetValue;
         }
-        else if (member is PropertyInfo propertyInfo)
+        else if (member.IsProperty())
         {
+            var propertyInfo = member as PropertyInfo;
 
             memberType = propertyInfo.PropertyType;
             memberGetter = propertyInfo.GetValue;
         }
-        else
-            throw new ArgumentException("Expected a field or property.", nameof(member));
     }
 }

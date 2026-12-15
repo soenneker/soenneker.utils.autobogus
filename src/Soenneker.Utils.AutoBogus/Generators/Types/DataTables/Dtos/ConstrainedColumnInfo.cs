@@ -4,7 +4,7 @@ namespace Soenneker.Utils.AutoBogus.Generators.Types.DataTables.Dtos;
 
 internal class ConstrainedColumnInfo
 {
-    public ForeignKeyConstraint Constraint = null!;
+    public ForeignKeyConstraint Constraint;
 
-    public DataColumn RelatedColumn = null!;
+    public DataColumn RelatedColumn;
 }

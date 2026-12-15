@@ -61,14 +61,14 @@ partial class AutoGeneratorsFixture
             // Arrange
             AutoFakerContext context = CreateContext(dataSetType);
 
-            CachedType cachedType = context.CurrentType;
+            CachedType cachedType = context.CachedType;
 
             bool success = BaseDataSetGenerator.TryCreateGenerator(context, cachedType, out BaseDataSetGenerator? generator);
 
            // Skip.IfNot(success, $"couldn't create generator for {dataSetType.Name}");
 
             // Act
-            object result = generator!.Generate(context) ?? throw new InvalidOperationException("Expected a generated value.");
+            object result = generator.Generate(context);
 
             // Assert
             result.Should().BeOfType(dataSetType);
@@ -114,14 +114,14 @@ partial class AutoGeneratorsFixture
 
             AutoFakerContext context = CreateContext(dataSetType, dataTableRowCountFunctor: 3);
 
-            CachedType cachedType = context.CurrentType;
+            CachedType cachedType = context.CachedType;
 
             bool success = BaseDataSetGenerator.TryCreateGenerator(context, cachedType, out BaseDataSetGenerator? generator);
 
             //Skip.IfNot(success, $"couldn't create generator for {dataSetType.Name}");
 
             // Act
-            object result = generator!.Generate(context) ?? throw new InvalidOperationException("Expected a generated value.");
+            object result = generator.Generate(context);
 
             // Assert
             result.Should().BeOfType(dataSetType);
@@ -160,9 +160,9 @@ partial class AutoGeneratorsFixture
                 Tables.Add(table1);
 
                 Relations.Add(
-                    new DataRelation(relationName: "Relation1", parentColumn: table1.Columns["RecordID"]!, childColumn: table2.Columns["RecordID"]!, createConstraints: true));
+                    new DataRelation(relationName: "Relation1", parentColumn: table1.Columns["RecordID"], childColumn: table2.Columns["RecordID"], createConstraints: true));
                 Relations.Add(
-                    new DataRelation(relationName: "Relation2", parentColumn: table2.Columns["IntColumn"]!, childColumn: table3.Columns["ParentIntColumn"]!, createConstraints: true));
+                    new DataRelation(relationName: "Relation2", parentColumn: table2.Columns["IntColumn"], childColumn: table3.Columns["ParentIntColumn"], createConstraints: true));
             }
         }
 
@@ -175,7 +175,7 @@ partial class AutoGeneratorsFixture
                 Tables.Add(table);
 
                 Relations.Add(
-                    new DataRelation(relationName: "Relation", parentColumn: table.Columns["RecordID"]!, childColumn: table.Columns["ParentIntColumn"]!, createConstraints: true));
+                    new DataRelation(relationName: "Relation", parentColumn: table.Columns["RecordID"], childColumn: table.Columns["ParentIntColumn"], createConstraints: true));
             }
         }
     }
@@ -274,14 +274,14 @@ partial class AutoGeneratorsFixture
             // Arrange
             AutoFakerContext context = CreateContext(dataTableType);
 
-            CachedType cachedType = context.CurrentType;
+            CachedType cachedType = context.CachedType;
 
             bool success = BaseDataTableGenerator.TryCreateGenerator(context, cachedType, out BaseDataTableGenerator? generator);
 
             //Skip.IfNot(success, $"couldn't create generator for {dataTableType.Name}");
 
             // Act
-            object result = generator!.Generate(context) ?? throw new InvalidOperationException("Expected a generated value.");
+            object result = generator.Generate(context);
 
             // Assert
             result.Should().BeOfType(dataTableType);
@@ -302,14 +302,14 @@ partial class AutoGeneratorsFixture
 
             AutoFakerContext context = CreateContext(dataTableType, dataTableRowCountFunctor: 3);
 
-            CachedType cachedType = context.CurrentType;
+            CachedType cachedType = context.CachedType;
 
             bool success = BaseDataTableGenerator.TryCreateGenerator(context, cachedType, out BaseDataTableGenerator? generator);
 
           //  Skip.IfNot(success, $"couldn't create generator for {dataTableType.Name}");
 
             // Act
-            object result = generator!.Generate(context) ?? throw new InvalidOperationException("Expected a generated value.");
+            object result = generator.Generate(context);
 
             // Assert
             result.Should().BeOfType(dataTableType);
@@ -400,7 +400,7 @@ partial class AutoGeneratorsFixture
         }
     }
 
-    static internal Type? ResolveType(string fullTypeName, bool throwOnError)
+    static internal Type ResolveType(string fullTypeName, bool throwOnError)
     {
         foreach (Assembly? assembly in AppDomain.CurrentDomain.GetAssemblies())
             if (assembly.GetType(fullTypeName) is Type type)
