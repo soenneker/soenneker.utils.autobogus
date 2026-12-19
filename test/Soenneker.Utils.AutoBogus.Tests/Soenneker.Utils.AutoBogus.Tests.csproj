@@ -23,7 +23,7 @@
         <PackageReference Include="Microsoft.OData.Client" Version="9.1.0" />
         <PackageReference Include="Soenneker.Tests.Attributes.Local" Version="11.0.228" />
         <PackageReference Include="Soenneker.Tests.Benchmark" Version="11.0.306" />
-        <PackageReference Include="TUnit" Version="1.95.4" />
+        <PackageReference Include="TUnit" Version="1.95.7" />
     </ItemGroup>
 
     <ItemGroup>
