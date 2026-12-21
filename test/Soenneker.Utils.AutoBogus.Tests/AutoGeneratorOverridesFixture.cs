@@ -42,6 +42,38 @@ public class AutoGeneratorOverridesFixture
         });
     }
 
+    [Test]
+    [Arguments(1)]
+    [Arguments(2)]
+    [Arguments(3)]
+    [Arguments(14)]
+    public void Applies_matching_overrides_in_order_on_every_generation(int count)
+    {
+        var calls = 0;
+        var config = new Config.AutoFakerConfig { Overrides = [] };
+        for (var i = 0; i < count; i++)
+        {
+            int position = i;
+            config.Overrides.Add(new TestOverride(position != 0, context =>
+            {
+                (calls++ % count).Should().Be(position);
+                if (position == 0)
+                    context.Instance.Should().BeNull();
+                else
+                    context.Instance.Should().NotBeNull();
+                if (position == 0)
+                    context.Instance = new OverrideClass();
+                else if (position == 1 && count > 2)
+                    context.Instance = null;
+            }));
+        }
+
+        var faker = new AutoFaker(config);
+        faker.Generate<OverrideClass>().Should().NotBeNull();
+        faker.Generate<OverrideClass>().Should().NotBeNull();
+        calls.Should().Be(count * 2);
+    }
+
     // [Test]
     // public void Should_Invoke_Type_Override()
     // {

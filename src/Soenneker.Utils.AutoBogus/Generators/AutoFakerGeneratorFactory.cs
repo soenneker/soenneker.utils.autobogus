@@ -38,21 +38,29 @@ public static class AutoFakerGeneratorFactory
 
         if (configOverrides != null)
         {
-            List<AutoFakerGeneratorOverride>? overrides = null;
+            AutoFakerGeneratorOverride? first = null;
+            AutoFakerGeneratorOverride? second = null;
+            List<AutoFakerGeneratorOverride>? remaining = null;
 
             for (var i = 0; i < configOverrides.Count; i++)
             {
                 AutoFakerGeneratorOverride overrideCandidate = configOverrides[i];
-                if (overrideCandidate.CanOverride(context))
-                {
-                    overrides ??= new List<AutoFakerGeneratorOverride>(configOverrides.Count);
-                    overrides.Add(overrideCandidate);
-                }
+                if (!overrideCandidate.CanOverride(context))
+                    continue;
+
+                if (first == null)
+                    first = overrideCandidate;
+                else if (second == null)
+                    second = overrideCandidate;
+                else
+                    (remaining ??= new List<AutoFakerGeneratorOverride>(Math.Max(1, configOverrides.Count - 2))).Add(overrideCandidate);
             }
 
-            if (overrides != null)
+            if (first != null)
             {
-                var newOverrideGenerator = new AutoFakerGeneratorOverrideInvoker(generator, overrides);
+                IAutoFakerGenerator newOverrideGenerator = second == null
+                    ? new SingleOverrideInvoker(generator, first)
+                    : new AutoFakerGeneratorOverrideInvoker(generator, first, second, remaining);
                 generatorService.SetGenerator(cachedType, newOverrideGenerator);
                 return newOverrideGenerator;
             }

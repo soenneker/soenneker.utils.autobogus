@@ -4,38 +4,38 @@ using Soenneker.Utils.AutoBogus.Generators.Abstract;
 
 namespace Soenneker.Utils.AutoBogus.Generators;
 
-/// <inheritdoc cref="IAutoFakerGenerator" />
-internal sealed class AutoFakerGeneratorOverrideInvoker : IAutoFakerGenerator
+internal sealed class AutoFakerGeneratorOverrideInvoker(
+    IAutoFakerGenerator generator,
+    AutoFakerGeneratorOverride first,
+    AutoFakerGeneratorOverride second,
+    List<AutoFakerGeneratorOverride>? remaining) : IAutoFakerGenerator
 {
-    internal AutoFakerGeneratorOverrideInvoker(IAutoFakerGenerator generator, List<AutoFakerGeneratorOverride> overrides)
-    {
-        Generator = generator;
-        Overrides = overrides;
-    }
-
-    private IAutoFakerGenerator Generator { get; }
-
-    private List<AutoFakerGeneratorOverride> Overrides { get; }
-
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Automatic test data generation discovers arbitrary constructors and members at runtime.")]
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Automatic test data generation constructs generic generators at runtime.")]
     object? IAutoFakerGenerator.Generate(AutoFakerContext context)
     {
         var overrideContext = new AutoFakerOverrideContext(context);
 
-        for (var i = 0; i < Overrides.Count; i++)
-        {
-            AutoFakerGeneratorOverride generatorOverride = Overrides[i];
-            // Check if an initialized instance is needed
-            if (generatorOverride.Preinitialize && overrideContext.Instance == null)
-            {
-                overrideContext.Instance = Generator.Generate(context);
-            }
+        Apply(first, context, overrideContext);
+        Apply(second, context, overrideContext);
 
-            // Let each override apply updates to the instance
-            generatorOverride.Generate(overrideContext);
+        if (remaining != null)
+        {
+            for (var i = 0; i < remaining.Count; i++)
+                Apply(remaining[i], context, overrideContext);
         }
 
         return overrideContext.Instance;
+    }
+
+    [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Automatic test data generation discovers arbitrary constructors and members at runtime.")]
+    [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Automatic test data generation constructs generic generators at runtime.")]
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private void Apply(AutoFakerGeneratorOverride item, AutoFakerContext context, AutoFakerOverrideContext overrideContext)
+    {
+        if (item.Preinitialize && overrideContext.Instance == null)
+            overrideContext.Instance = generator.Generate(context);
+
+        item.Generate(overrideContext);
     }
 }
