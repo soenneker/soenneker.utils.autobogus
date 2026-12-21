@@ -549,7 +549,7 @@ public class AutoFakerBinder : IAutoFakerBinder
             {
                 foreach (var member in plan.Members)
                 {
-                    if (member.Kind != kind || member.IsStatic || (member.ValueTypeTraits & GeneratedTypeTraits.Delegate) != 0 ||
+                    if (member.Kind != kind || member.IsStatic || member.ValueType.IsByRefLike || (member.ValueTypeTraits & GeneratedTypeTraits.Delegate) != 0 ||
                         (kind == MemberTypes.Property && member.Name == "EqualityContract"))
                         continue;
                     generatedMembers.Add(new AutoMember(member, cachedType, cacheService, autoFakerConfig));
@@ -568,7 +568,7 @@ public class AutoFakerBinder : IAutoFakerBinder
                 var names = includeInherited ? new HashSet<string>(StringComparer.Ordinal) : null;
                 foreach (var property in properties)
                 {
-                    if (property.Member is { } member && member.Name != "EqualityContract" &&
+                    if (property.Member is { } member && !member.ValueType.IsByRefLike && member.Name != "EqualityContract" &&
                         (member.ValueTypeTraits & GeneratedTypeTraits.Delegate) == 0 && (names == null || names.Add(member.Name)))
                         selected.Add(new AutoMember(member, cachedType, cacheService, autoFakerConfig));
                 }
@@ -632,7 +632,8 @@ public class AutoFakerBinder : IAutoFakerBinder
             {
                 CachedProperty p = props[i];
 
-                result.Add(new AutoMember(p, cachedType, cacheService, autoFakerConfig));
+                if (!p.PropertyInfo.PropertyType.IsByRefLike)
+                    result.Add(new AutoMember(p, cachedType, cacheService, autoFakerConfig));
             }
         }
 

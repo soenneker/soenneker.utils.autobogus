@@ -8,6 +8,16 @@ namespace Soenneker.Utils.AutoBogus.Tests;
 public class GeneratedAccessorTests
 {
     [Test]
+    public void Span_properties_are_skipped_during_member_generation()
+    {
+        var generated = new AutoFaker();
+        var cached = new AutoFaker(new Config.AutoFakerConfig { ReflectionCacheOptions = new Soenneker.Reflection.Cache.Options.ReflectionCacheOptions() });
+
+        generated.Generate<SpanPropertyModel>().Name.Should().NotBeNullOrEmpty();
+        cached.Generate<SpanPropertyModel>().Name.Should().NotBeNullOrEmpty();
+    }
+
+    [Test]
     public void Generic_application_helper_forwards_a_runtime_model_to_the_interface()
     {
         static object Generate(IAutoFaker faker, System.Type selected) => faker.Generate(selected);
