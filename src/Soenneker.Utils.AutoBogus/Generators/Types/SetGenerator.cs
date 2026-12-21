@@ -19,9 +19,13 @@ internal sealed class SetGenerator<TType> : IAutoFakerGenerator
         {
             int count = context.Config.RecursiveDepth == 0 && context.TypesStack.Count > 0 ? 0 : Math.Max(0, context.Config.RepeatCount);
             var result = new HashSet<TType>(count);
+            if (count == 0)
+                return result;
+
+            IValueGenerator<TType>? typed = AutoGenerateContextExtension.ResolveValueGenerator<TType>(context);
             for (int i = 0; i < count; i++)
             {
-                TType? item = context.Generate<TType>();
+                TType? item = typed is null ? context.Generate<TType>() : typed.GenerateValue(context);
                 if (item is not null)
                     result.Add(item);
             }

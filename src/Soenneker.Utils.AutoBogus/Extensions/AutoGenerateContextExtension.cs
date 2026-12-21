@@ -190,7 +190,7 @@ public static class AutoGenerateContextExtension
 
     [global::System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Runtime reflection can require generic instantiations unavailable with Native AOT. Use statically registered types and delegates instead.")]
     [global::System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Runtime reflection requires members that trimming may remove. Use statically registered metadata instead.")]
-    private static IValueGenerator<TType>? ResolveValueGenerator<TType>(AutoFakerContext context)
+    internal static IValueGenerator<TType>? ResolveValueGenerator<TType>(AutoFakerContext context)
     {
         if (default(TType) is null)
             return null;
