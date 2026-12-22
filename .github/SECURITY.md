@@ -4,7 +4,7 @@
 
 If you discover a security vulnerability, **do not create a public GitHub issue or discussion.**
 
-Instead, report it privately using this repository�s [GitHub private vulnerability reporting tool](https://github.com/soenneker/soenneker.utils.autobogus/security/advisories/new).
+Instead, report it privately using this repository's [GitHub private vulnerability reporting tool](https://github.com/soenneker/soenneker.utils.autobogus/security/advisories/new).
 
 When reporting, include as much detail as possible to help us triage effectively:
 - A description of the vulnerability and its context
@@ -12,7 +12,7 @@ When reporting, include as much detail as possible to help us triage effectively
 - Relevant logs, configs, or code snippets
 - Your assessment of potential impact or severity
 
-We aim to respond within **2 business days**, and will work with you to assess and resolve the issue promptly. If a fix requires more time, we�ll provide regular status updates until it�s resolved.
+We aim to respond within **2 business days**, and will work with you to assess and resolve the issue promptly. If a fix requires more time, we'll provide regular status updates until it's resolved.
 
 ## Disclosure Policy
 
