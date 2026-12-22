@@ -51,6 +51,6 @@
         <PackageReference Include="Soenneker.Extensions.FieldInfo" Version="11.0.101" />
         <PackageReference Include="Soenneker.Extensions.MemberInfo" Version="11.0.96" />
         <PackageReference Include="Soenneker.Gen.Reflection" Version="11.0.80" />
-        <PackageReference Include="Soenneker.Reflection.Cache" Version="11.0.800" />
+        <PackageReference Include="Soenneker.Reflection.Cache" Version="11.0.804" />
     </ItemGroup>
 </Project>
